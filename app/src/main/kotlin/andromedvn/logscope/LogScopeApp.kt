@@ -3,6 +3,12 @@ package andromedvn.logscope
 import android.app.Application
 import andromedvn.logscope.apps.PackageManagerAppSource
 import andromedvn.logscope.apps.PackageRegistry
+import andromedvn.logscope.incidents.IncidentDatabase
+import andromedvn.logscope.incidents.IncidentDetector
+import andromedvn.logscope.incidents.IncidentStorage
+import andromedvn.logscope.incidents.RoomIncidentStorage
+import andromedvn.logscope.logs.LogEntry
+import androidx.room.Room
 import andromedvn.logscope.logs.LiveLogRepository
 import java.io.File
 
@@ -10,6 +16,10 @@ class LogScopeApp : Application() {
     lateinit var registry: PackageRegistry
         private set
     lateinit var liveLogs: LiveLogRepository
+        private set
+    lateinit var incidentStorage: IncidentStorage
+        private set
+    lateinit var incidentDetector: IncidentDetector
         private set
 
     override fun onCreate() {
@@ -22,5 +32,13 @@ class LogScopeApp : Application() {
             registry.replaceAll(PackageManagerAppSource(packageManager).listInstalled())
             registry.saveTo(snapshot.toPath())
         }
+        val database = Room.databaseBuilder(this, IncidentDatabase::class.java, "incidents.db").build()
+        incidentStorage = RoomIncidentStorage(database.incidentDao(), filesDir.toPath())
+        incidentDetector = IncidentDetector(registry, incidentStorage::saveOccurrence)
+    }
+
+    fun acceptLog(entry: LogEntry) {
+        liveLogs.accept(entry)
+        incidentDetector.accept(entry)
     }
 }

@@ -31,6 +31,7 @@ fun InstalledAppsScreen(
     backend: AccessBackend,
     onApp: (AppIdentity) -> Unit,
     onAccess: () -> Unit,
+    onIncidents: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
     val visibleApps = filterInstalledApps(apps, query)
@@ -91,5 +92,6 @@ fun InstalledAppsScreen(
                 }
             }
         }
+        LogScopeBottomNav("apps", onApps = {}, onIncidents = onIncidents)
     }
 }

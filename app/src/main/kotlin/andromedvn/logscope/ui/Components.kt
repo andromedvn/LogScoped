@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -137,6 +138,19 @@ fun SmallBadge(text: String, color: Color = LogScopeColors.Muted) {
         style = MaterialTheme.typography.labelMedium,
         color = color,
     )
+}
+
+
+@Composable
+fun LogScopeBottomNav(selected: String, onApps: () -> Unit, onIncidents: () -> Unit) {
+    Row(Modifier.fillMaxWidth().background(LogScopeColors.Surface).padding(horizontal = 12.dp)) {
+        TextButton(onClick = onApps, modifier = Modifier.weight(1f).heightIn(min = 58.dp)) {
+            Text("[ ]  Apps", color = if (selected == "apps") LogScopeColors.AccentStrong else LogScopeColors.Faint)
+        }
+        TextButton(onClick = onIncidents, modifier = Modifier.weight(1f).heightIn(min = 58.dp)) {
+            Text("!  Incidents", color = if (selected == "incidents") LogScopeColors.AccentStrong else LogScopeColors.Faint)
+        }
+    }
 }
 
 @Composable

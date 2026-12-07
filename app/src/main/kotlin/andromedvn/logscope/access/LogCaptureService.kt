@@ -12,6 +12,7 @@ import android.os.Looper
 import andromedvn.logscope.LogScopeApp
 import andromedvn.logscope.R
 import rikka.shizuku.Shizuku
+import java.util.concurrent.Executors
 
 class LogCaptureService : Service() {
     private var controller: LogCaptureController? = null
@@ -19,6 +20,7 @@ class LogCaptureService : Service() {
     private lateinit var notifications: NotificationManager
     private val mainHandler = Handler(Looper.getMainLooper())
     private val retryBackoff = RetryBackoff()
+    private val incidentExecutor = Executors.newSingleThreadExecutor()
     private var serviceActive = false
     private var retryPending = false
     private val binderDeadListener = Shizuku.OnBinderDeadListener {
@@ -46,6 +48,7 @@ class LogCaptureService : Service() {
         if (intent?.action == ACTION_STOP) {
             serviceActive = false
             controller?.stop()
+            incidentExecutor.execute { (application as LogScopeApp).incidentDetector.flush() }
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         } else {
@@ -63,7 +66,7 @@ class LogCaptureService : Service() {
                 ) { state -> mainHandler.post { handleState(state) } }
             }
             val app = application as LogScopeApp
-            controller?.start(app.liveLogs::accept)
+            controller?.start(app::acceptLog)
         }
         return START_NOT_STICKY
     }
@@ -73,6 +76,8 @@ class LogCaptureService : Service() {
         Shizuku.removeBinderDeadListener(binderDeadListener)
         mainHandler.removeCallbacksAndMessages(null)
         controller?.stop()
+        incidentExecutor.execute { (application as LogScopeApp).incidentDetector.flush() }
+        incidentExecutor.shutdown()
         super.onDestroy()
     }
 
@@ -99,7 +104,7 @@ class LogCaptureService : Service() {
             if (serviceActive) {
                 controller?.stop()
                 val app = application as LogScopeApp
-                controller?.start(app.liveLogs::accept)
+                controller?.start(app::acceptLog)
             }
         }, delay)
     }
