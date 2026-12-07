@@ -1,0 +1,13 @@
+LogScope
+Copyright (C) 2026 dvn / andromedvn
+
+This program is free software under the GNU Affero General Public License,
+version 3. See LICENSE for the full license text.
+
+LogScope is implemented independently. LogFox and other upstream projects are
+used only for behavior/architecture research; no LogFox implementation code or
+assets are included.
+
+Any implementation adapted from HAT will retain its applicable copyright and
+license notices and will identify the modification in the affected source file
+and repository history. Private HAT design documents are not distributed here.
