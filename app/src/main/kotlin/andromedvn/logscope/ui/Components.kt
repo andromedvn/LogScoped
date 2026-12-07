@@ -1,0 +1,145 @@
+package andromedvn.logscope.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun StatusPill(text: String, color: Color, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(LogScopeColors.Surface)
+            .border(1.dp, LogScopeColors.Border, RoundedCornerShape(50))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(Modifier.size(7.dp).clip(CircleShape).background(color))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = color)
+    }
+}
+
+@Composable
+fun AppMonogram(label: String, modifier: Modifier = Modifier) {
+    val words = label.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val text = when {
+        label.length <= 3 -> label.uppercase()
+        words.size > 1 -> words.take(2).joinToString("") { it.first().uppercase() }
+        else -> label.take(2).uppercase()
+    }
+    Box(
+        modifier = modifier
+            .size(44.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(LogScopeColors.SurfaceStrong)
+            .border(1.dp, LogScopeColors.Border, RoundedCornerShape(13.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = MaterialTheme.typography.labelMedium, color = LogScopeColors.AccentStrong)
+    }
+}
+
+@Composable
+fun WarmButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().heightIn(min = 46.dp),
+        enabled = enabled,
+        shape = RoundedCornerShape(12.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = LogScopeColors.Accent,
+            contentColor = LogScopeColors.OnAccent,
+        ),
+    ) { Text(text, fontWeight = FontWeight.Bold) }
+}
+
+@Composable
+fun WarmOutlinedButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().heightIn(min = 46.dp),
+        shape = RoundedCornerShape(12.dp),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = LogScopeColors.Text),
+        border = BorderStroke(1.dp, LogScopeColors.Border),
+    ) { Text(text, fontWeight = FontWeight.SemiBold) }
+}
+
+@Composable
+fun WarmSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        placeholder = { Text(placeholder) },
+        singleLine = true,
+        shape = RoundedCornerShape(12.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = LogScopeColors.Accent,
+            unfocusedBorderColor = LogScopeColors.Border,
+            focusedTextColor = LogScopeColors.Text,
+            unfocusedTextColor = LogScopeColors.Text,
+            focusedPlaceholderColor = LogScopeColors.Faint,
+            unfocusedPlaceholderColor = LogScopeColors.Faint,
+        ),
+    )
+}
+
+@Composable
+fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text.uppercase(),
+        modifier = modifier.padding(vertical = 7.dp),
+        style = MaterialTheme.typography.labelMedium,
+        color = LogScopeColors.Faint,
+    )
+}
+
+@Composable
+fun SmallBadge(text: String, color: Color = LogScopeColors.Muted) {
+    Text(
+        text,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(LogScopeColors.SurfaceRaised)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        style = MaterialTheme.typography.labelMedium,
+        color = color,
+    )
+}
+
+@Composable
+fun VerticalSpace(height: Int) {
+    Spacer(Modifier.height(height.dp))
+}

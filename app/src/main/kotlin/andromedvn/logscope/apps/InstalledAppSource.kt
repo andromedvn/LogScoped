@@ -12,7 +12,11 @@ class PackageManagerAppSource(private val packageManager: PackageManager) : Inst
         packageManager.getInstalledPackages(0)
             .mapNotNull { info ->
                 val uid = info.applicationInfo?.uid ?: return@mapNotNull null
-                AppIdentity(info.packageName, uid)
+                AppIdentity(
+                    packageName = info.packageName,
+                    uid = uid,
+                    label = info.applicationInfo?.loadLabel(packageManager)?.toString() ?: info.packageName,
+                )
             }
             .sortedBy(AppIdentity::packageName)
 }

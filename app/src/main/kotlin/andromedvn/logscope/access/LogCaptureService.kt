@@ -14,7 +14,8 @@ import andromedvn.logscope.R
 import rikka.shizuku.Shizuku
 
 class LogCaptureService : Service() {
-    private lateinit var controller: LogCaptureController
+    private var controller: LogCaptureController? = null
+    private var activeBackend = AccessBackend.SHIZUKU
     private lateinit var notifications: NotificationManager
     private val mainHandler = Handler(Looper.getMainLooper())
     private val retryBackoff = RetryBackoff()
@@ -22,8 +23,8 @@ class LogCaptureService : Service() {
     private var retryPending = false
     private val binderDeadListener = Shizuku.OnBinderDeadListener {
         mainHandler.post {
-            if (serviceActive) {
-                controller.stop()
+            if (serviceActive && activeBackend == AccessBackend.SHIZUKU) {
+                controller?.stop()
                 updateNotification(CaptureState.ERROR)
                 scheduleRetry()
             }
@@ -36,10 +37,6 @@ class LogCaptureService : Service() {
         notifications.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Log capture", NotificationManager.IMPORTANCE_LOW),
         )
-        controller = LogCaptureController(
-            executor = ShizukuLogcatExecutor(AndroidShizukuAccess(), ShizukuDirectProcessLauncher()),
-            streamFactory = DefaultLogStreamFactory,
-        ) { state -> mainHandler.post { handleState(state) } }
         serviceActive = true
         Shizuku.addBinderDeadListener(binderDeadListener)
         startForeground(NOTIFICATION_ID, notification(CaptureState.STARTING))
@@ -48,12 +45,25 @@ class LogCaptureService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             serviceActive = false
-            controller.stop()
+            controller?.stop()
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         } else {
+            val backend = AccessBackend.fromPreference(intent?.getStringExtra(EXTRA_BACKEND))
+            if (controller == null || activeBackend != backend) {
+                controller?.stop()
+                activeBackend = backend
+                retryBackoff.reset()
+                controller = LogCaptureController(
+                    executor = when (backend) {
+                        AccessBackend.SHIZUKU -> ShizukuLogcatExecutor(AndroidShizukuAccess(), ShizukuDirectProcessLauncher())
+                        AccessBackend.ADB -> AdbLogcatExecutor({ hasReadLogs() }, ProcessBuilderAppProcessLauncher())
+                    },
+                    streamFactory = DefaultLogStreamFactory,
+                ) { state -> mainHandler.post { handleState(state) } }
+            }
             val app = application as LogScopeApp
-            controller.start(app.liveLogs::accept)
+            controller?.start(app.liveLogs::accept)
         }
         return START_NOT_STICKY
     }
@@ -62,7 +72,7 @@ class LogCaptureService : Service() {
         serviceActive = false
         Shizuku.removeBinderDeadListener(binderDeadListener)
         mainHandler.removeCallbacksAndMessages(null)
-        controller.stop()
+        controller?.stop()
         super.onDestroy()
     }
 
@@ -87,9 +97,9 @@ class LogCaptureService : Service() {
         mainHandler.postDelayed({
             retryPending = false
             if (serviceActive) {
-                controller.stop()
+                controller?.stop()
                 val app = application as LogScopeApp
-                controller.start(app.liveLogs::accept)
+                controller?.start(app.liveLogs::accept)
             }
         }, delay)
     }
@@ -124,6 +134,7 @@ class LogCaptureService : Service() {
     companion object {
         const val ACTION_START = "andromedvn.logscope.action.START_CAPTURE"
         const val ACTION_STOP = "andromedvn.logscope.action.STOP_CAPTURE"
+        const val EXTRA_BACKEND = "backend"
         private const val CHANNEL_ID = "log_capture"
         private const val NOTIFICATION_ID = 41
     }

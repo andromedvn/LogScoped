@@ -6,7 +6,11 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
-data class AppIdentity(val packageName: String, val uid: Int) {
+data class AppIdentity(
+    val packageName: String,
+    val uid: Int,
+    val label: String = packageName,
+) {
     init {
         require(packageName.isNotBlank()) { "Package name must not be blank" }
         require(uid >= 0) { "UID must be non-negative" }

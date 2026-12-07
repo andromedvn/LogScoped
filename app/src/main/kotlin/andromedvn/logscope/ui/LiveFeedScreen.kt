@@ -1,0 +1,309 @@
+package andromedvn.logscope.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import andromedvn.logscope.access.AccessBackend
+import andromedvn.logscope.apps.AppIdentity
+import andromedvn.logscope.logs.AttributedLogEntry
+import andromedvn.logscope.logs.FeedViewState
+import andromedvn.logscope.logs.LiveLogRepository
+import andromedvn.logscope.logs.LogEntry
+import andromedvn.logscope.logs.LogFilter
+import andromedvn.logscope.logs.LogLevel
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private enum class TimeMode { LIVE, LAST_15_MIN, LAST_HOUR }
+
+@Composable
+fun LiveFeedScreen(
+    app: AppIdentity,
+    repository: LiveLogRepository,
+    backend: AccessBackend,
+    onBack: () -> Unit,
+) {
+    val packageName = app.packageName
+    var filter by remember(packageName) { mutableStateOf(LogFilter()) }
+    var displayed by remember(packageName) { mutableStateOf(emptyList<AttributedLogEntry>()) }
+    var viewState by remember(packageName) { mutableStateOf(FeedViewState()) }
+    var timeMode by remember(packageName) { mutableStateOf(TimeMode.LIVE) }
+    var showTagDialog by remember(packageName) { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    val timeFormat = remember { SimpleDateFormat("HH:mm:ss", Locale.US) }
+
+    LaunchedEffect(packageName, filter) {
+        viewState = FeedViewState()
+        displayed = emptyList()
+        repository.setFilter(packageName, filter)
+        while (true) {
+            val snapshot = repository.entriesFor(packageName)
+            viewState = viewState.onSnapshot(snapshot.size)
+            if (!viewState.paused) displayed = snapshot
+            delay(400)
+        }
+    }
+    LaunchedEffect(displayed.size) {
+        if (!viewState.paused && displayed.isNotEmpty()) listState.scrollToItem(displayed.lastIndex)
+    }
+
+    Column(Modifier.fillMaxSize().background(LogScopeColors.Background)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
+            Text(
+                "←",
+                modifier = Modifier
+                    .clickable(onClick = onBack)
+                    .padding(8.dp)
+                    .semantics { contentDescription = "Back to installed apps" },
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            AppMonogram(app.label)
+            Column(Modifier.weight(1f)) {
+                Text(app.label, style = MaterialTheme.typography.titleLarge)
+                Text("UID ${app.uid} · ${app.packageName}", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Faint)
+            }
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp)
+                .clip(RoundedCornerShape(13.dp))
+                .background(LogScopeColors.Surface)
+                .border(1.dp, LogScopeColors.Border, RoundedCornerShape(13.dp))
+                .padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            StatusPill(
+                if (viewState.paused) "Paused" else "Live",
+                if (viewState.paused) LogScopeColors.Warning else LogScopeColors.Success,
+            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (viewState.paused) "${viewState.backlog} new lines in backlog" else "Capture active",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    if (backend == AccessBackend.SHIZUKU) "Shizuku · capture continues while paused" else "ADB session · capture continues while paused",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = LogScopeColors.Faint,
+                )
+            }
+            TextButton(onClick = {
+                if (viewState.paused) {
+                    val snapshot = repository.entriesFor(packageName)
+                    displayed = snapshot
+                    viewState = viewState.resume(snapshot.size)
+                } else {
+                    viewState = viewState.pause()
+                }
+            }, modifier = Modifier.heightIn(min = 44.dp)) {
+                Text(if (viewState.paused) "Resume" else "Pause")
+            }
+        }
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            FilterPill(levelLabel(filter), true) {
+                filter = when {
+                    filter.exactLevels.isNotEmpty() -> filter.copy(minimumLevel = LogLevel.VERBOSE, exactLevels = emptySet())
+                    filter.minimumLevel == LogLevel.VERBOSE -> filter.copy(minimumLevel = LogLevel.INFO)
+                    filter.minimumLevel == LogLevel.INFO -> filter.copy(minimumLevel = LogLevel.WARNING)
+                    else -> filter.copy(minimumLevel = LogLevel.VERBOSE, exactLevels = setOf(LogLevel.ERROR))
+                }
+            }
+            FilterPill(if (filter.tag == null) "Tag · All" else "Tag · ${filter.tag}", filter.tag != null) { showTagDialog = true }
+            FilterPill(timeLabel(timeMode), timeMode != TimeMode.LIVE) {
+                timeMode = when (timeMode) {
+                    TimeMode.LIVE -> TimeMode.LAST_15_MIN
+                    TimeMode.LAST_15_MIN -> TimeMode.LAST_HOUR
+                    TimeMode.LAST_HOUR -> TimeMode.LIVE
+                }
+                val now = System.currentTimeMillis() / 1_000
+                filter = filter.copy(fromEpochSeconds = when (timeMode) {
+                    TimeMode.LIVE -> null
+                    TimeMode.LAST_15_MIN -> now - 900
+                    TimeMode.LAST_HOUR -> now - 3_600
+                })
+            }
+            FilterPill(if (filter.caseSensitive) "Aa · exact" else "Aa · ignore", filter.caseSensitive) {
+                filter = filter.copy(caseSensitive = !filter.caseSensitive)
+            }
+        }
+        Box(Modifier.padding(horizontal = 12.dp)) {
+            WarmSearchField(
+                value = filter.query,
+                onValueChange = { filter = filter.copy(query = it) },
+                placeholder = "Filter this app's text",
+            )
+        }
+        if (displayed.isEmpty()) {
+            Column(Modifier.weight(1f).padding(28.dp), verticalArrangement = Arrangement.Center) {
+                Text(if (filter == LogFilter()) "No logs yet" else "No matching logs", style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    if (filter == LogFilter()) "Capture is active. New entries will appear here." else "Capture is active. Nothing in the current buffer matches these filters.",
+                    color = LogScopeColors.Muted,
+                    modifier = Modifier.padding(top = 9.dp, bottom = 18.dp),
+                )
+                if (filter != LogFilter()) WarmButton("Clear filters", {
+                    filter = LogFilter()
+                    timeMode = TimeMode.LIVE
+                })
+            }
+        } else {
+            SelectionContainer {
+                LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    itemsIndexed(displayed) { _, attributed ->
+                        LogRow(attributed, timeFormat)
+                    }
+                }
+            }
+        }
+        Text(
+            "Live lines stay in memory unless you record an incident.",
+            modifier = Modifier.padding(12.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = LogScopeColors.Faint,
+        )
+    }
+
+    if (showTagDialog) {
+        var tagInput by remember { mutableStateOf(filter.tag.orEmpty()) }
+        AlertDialog(
+            onDismissRequest = { showTagDialog = false },
+            title = { Text("Filter by exact tag") },
+            text = { WarmSearchField(tagInput, { tagInput = it }, "AndroidRuntime") },
+            confirmButton = {
+                TextButton(onClick = {
+                    filter = filter.copy(tag = tagInput.trim().ifBlank { null })
+                    showTagDialog = false
+                }) { Text("Apply") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    filter = filter.copy(tag = null)
+                    showTagDialog = false
+                }) { Text("Clear tag") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun FilterPill(text: String, active: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(50))
+            .background(if (active) LogScopeColors.SurfaceStrong else LogScopeColors.Surface)
+            .border(1.dp, if (active) LogScopeColors.Accent else LogScopeColors.Border, RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+    ) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = if (active) LogScopeColors.AccentStrong else LogScopeColors.Muted)
+    }
+}
+
+@Composable
+private fun LogRow(attributed: AttributedLogEntry, timeFormat: SimpleDateFormat) {
+    val entry = attributed.entry
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            timeFormat.format(Date(entry.epochSeconds * 1_000)),
+            modifier = Modifier.width(60.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = LogScopeColors.Faint,
+        )
+        Text(
+            entry.level.letter,
+            modifier = Modifier.width(18.dp).semantics { contentDescription = levelName(entry.level) },
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = levelColor(entry.level),
+        )
+        Column {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(entry.tag, style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Accent, fontWeight = FontWeight.Bold)
+                if (attributed.shared) SmallBadge("Shared UID", LogScopeColors.Warning)
+                if (attributed.truncated) SmallBadge("Truncated", LogScopeColors.Warning)
+            }
+            Text(entry.message, style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Text)
+        }
+    }
+}
+
+private fun levelLabel(filter: LogFilter): String = when {
+    filter.exactLevels == setOf(LogLevel.ERROR) -> "Error only"
+    filter.minimumLevel == LogLevel.INFO -> "Info+"
+    filter.minimumLevel == LogLevel.WARNING -> "Warning+"
+    filter.minimumLevel == LogLevel.ERROR -> "Error+"
+    else -> "Level · All"
+}
+
+private fun timeLabel(mode: TimeMode): String = when (mode) {
+    TimeMode.LIVE -> "Time · Live"
+    TimeMode.LAST_15_MIN -> "Time · 15 min"
+    TimeMode.LAST_HOUR -> "Time · 1 hour"
+}
+
+private fun levelColor(level: LogLevel): Color = when (level) {
+    LogLevel.VERBOSE -> LogScopeColors.Faint
+    LogLevel.DEBUG -> LogScopeColors.Success
+    LogLevel.INFO -> LogScopeColors.Info
+    LogLevel.WARNING -> LogScopeColors.Warning
+    LogLevel.ERROR, LogLevel.FATAL, LogLevel.ASSERT -> LogScopeColors.Danger
+}
+
+private fun levelName(level: LogLevel): String = when (level) {
+    LogLevel.VERBOSE -> "Verbose"
+    LogLevel.DEBUG -> "Debug"
+    LogLevel.INFO -> "Information"
+    LogLevel.WARNING -> "Warning"
+    LogLevel.ERROR -> "Error"
+    LogLevel.FATAL -> "Fatal"
+    LogLevel.ASSERT -> "Assertion"
+}
