@@ -60,17 +60,20 @@ class LiveLogRepository(
     private val feeds = linkedMapOf<String, BoundedFeed>()
     private val filters = mutableMapOf<String, LogFilter>()
 
+    @Synchronized
     fun observe(packageName: String) {
         if (packageName !in feeds) feeds[packageName] = BoundedFeed()
         touch(packageName)
         if (feeds.size > maxObservedApps) feeds.remove(feeds.keys.first())
     }
 
+    @Synchronized
     fun setFilter(packageName: String, filter: LogFilter) {
         observe(packageName)
         filters[packageName] = filter
     }
 
+    @Synchronized
     fun accept(entry: LogEntry) {
         val packages = entry.uid?.let(registry::packagesForUid).orEmpty()
         if (packages.isEmpty()) return
@@ -79,12 +82,14 @@ class LiveLogRepository(
         }
     }
 
+    @Synchronized
     fun entriesFor(packageName: String): List<AttributedLogEntry> {
         observe(packageName)
         val filter = filters[packageName] ?: LogFilter()
         return feeds[packageName]?.entries?.filter { filter.matches(it.entry) }.orEmpty()
     }
 
+    @Synchronized
     fun bufferedBytesFor(packageName: String): Int {
         observe(packageName)
         return feeds[packageName]?.bytes ?: 0
