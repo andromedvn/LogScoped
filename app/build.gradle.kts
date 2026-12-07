@@ -52,6 +52,9 @@ dependencies {
         // Room 2.7.x is the verified AGP-8.13-compatible line.
     //noinspection GradleDependency
     ksp("androidx.room:room-compiler:2.7.2")
+    // WorkManager 2.10.x is the verified AGP-8.13-compatible line.
+    //noinspection GradleDependency
+    implementation("androidx.work:work-runtime-ktx:2.10.5")
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
 

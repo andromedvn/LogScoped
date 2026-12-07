@@ -66,6 +66,7 @@ class LogCaptureService : Service() {
                 ) { state -> mainHandler.post { handleState(state) } }
             }
             val app = application as LogScopeApp
+            app.recordingController.stateListener = { mainHandler.post { updateNotification(CaptureState.RUNNING) } }
             controller?.start(app::acceptLog)
         }
         return START_NOT_STICKY
@@ -121,7 +122,10 @@ class LogCaptureService : Service() {
             Intent(this, LogCaptureService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val text = when (state) {
+        val activeRecording = (application as LogScopeApp).recordingController.activeRecording()
+        val text = if (activeRecording != null) {
+            "Recording ${activeRecording.packageName} · ${activeRecording.byteCount / 1024} KiB"
+        } else when (state) {
             CaptureState.RUNNING -> "Capturing per-app logs"
             CaptureState.ERROR -> "Log capture needs attention"
             CaptureState.STOPPING, CaptureState.STOPPED -> "Stopping log capture"

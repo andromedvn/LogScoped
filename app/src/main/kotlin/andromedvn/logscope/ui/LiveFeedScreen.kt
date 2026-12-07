@@ -56,6 +56,9 @@ private enum class TimeMode { LIVE, LAST_15_MIN, LAST_HOUR }
 fun LiveFeedScreen(
     app: AppIdentity,
     repository: LiveLogRepository,
+    recordingController: andromedvn.logscope.recordings.RecordingController,
+    onStartRecording: (LogFilter) -> Unit,
+    onStopRecording: () -> Unit,
     backend: AccessBackend,
     onBack: () -> Unit,
 ) {
@@ -63,6 +66,7 @@ fun LiveFeedScreen(
     var filter by remember(packageName) { mutableStateOf(LogFilter()) }
     var displayed by remember(packageName) { mutableStateOf(emptyList<AttributedLogEntry>()) }
     var viewState by remember(packageName) { mutableStateOf(FeedViewState()) }
+    var activeRecording by remember(packageName) { mutableStateOf(recordingController.activeRecording()) }
     var timeMode by remember(packageName) { mutableStateOf(TimeMode.LIVE) }
     var showTagDialog by remember(packageName) { mutableStateOf(false) }
     val listState = rememberLazyListState()
@@ -73,6 +77,7 @@ fun LiveFeedScreen(
         displayed = emptyList()
         repository.setFilter(packageName, filter)
         while (true) {
+            activeRecording = recordingController.activeRecording()
             val snapshot = repository.entriesFor(packageName)
             viewState = viewState.onSnapshot(snapshot.size)
             if (!viewState.paused) displayed = snapshot
@@ -198,6 +203,13 @@ fun LiveFeedScreen(
                         LogRow(attributed, timeFormat)
                     }
                 }
+            }
+        }
+        Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (activeRecording == null) {
+                WarmButton("Start recording", { onStartRecording(filter) }, modifier = Modifier.weight(1f))
+            } else {
+                WarmOutlinedButton("Stop & save · ${activeRecording!!.byteCount / 1024} KiB", onStopRecording, modifier = Modifier.weight(1f))
             }
         }
         Text(

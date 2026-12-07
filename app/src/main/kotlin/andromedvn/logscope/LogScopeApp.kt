@@ -10,6 +10,7 @@ import andromedvn.logscope.incidents.RoomIncidentStorage
 import andromedvn.logscope.logs.LogEntry
 import androidx.room.Room
 import andromedvn.logscope.logs.LiveLogRepository
+import andromedvn.logscope.recordings.RecordingController
 import java.io.File
 
 class LogScopeApp : Application() {
@@ -20,6 +21,8 @@ class LogScopeApp : Application() {
     lateinit var incidentStorage: IncidentStorage
         private set
     lateinit var incidentDetector: IncidentDetector
+        private set
+    lateinit var recordingController: RecordingController
         private set
 
     override fun onCreate() {
@@ -35,10 +38,13 @@ class LogScopeApp : Application() {
         val database = Room.databaseBuilder(this, IncidentDatabase::class.java, "incidents.db").build()
         incidentStorage = RoomIncidentStorage(database.incidentDao(), filesDir.toPath())
         incidentDetector = IncidentDetector(registry, incidentStorage::saveOccurrence)
+        recordingController = RecordingController(registry, filesDir.resolve("recordings").toPath(), System::currentTimeMillis)
+        recordingController.recoverInterrupted()
     }
 
     fun acceptLog(entry: LogEntry) {
         liveLogs.accept(entry)
         incidentDetector.accept(entry)
+        recordingController.accept(entry)
     }
 }

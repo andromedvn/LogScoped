@@ -16,6 +16,12 @@ import andromedvn.logscope.access.hasReadLogs
 import andromedvn.logscope.apps.AppIdentity
 import andromedvn.logscope.apps.PackageManagerAppSource
 import andromedvn.logscope.incidents.IncidentGroup
+import andromedvn.logscope.recordings.ExportWorker
+import andromedvn.logscope.recordings.RecordingInfo
+import andromedvn.logscope.ui.RecordingsScreen
+import androidx.activity.result.contract.ActivityResultContracts
+import android.net.Uri
+import android.widget.Toast
 import andromedvn.logscope.ui.IncidentDetailScreen
 import andromedvn.logscope.ui.IncidentsScreen
 import andromedvn.logscope.ui.AccessErrorScreen
@@ -25,7 +31,7 @@ import andromedvn.logscope.ui.LiveFeedScreen
 import andromedvn.logscope.ui.LogScopeTheme
 import rikka.shizuku.Shizuku
 
-private enum class RootScreen { APPS, FEED, INCIDENTS, INCIDENT_DETAIL, ACCESS, ADB_HELP }
+private enum class RootScreen { APPS, FEED, RECORDINGS, INCIDENTS, INCIDENT_DETAIL, ACCESS, ADB_HELP }
 
 class MainActivity : ComponentActivity() {
     private val screen = mutableStateOf(RootScreen.APPS)
@@ -33,6 +39,16 @@ class MainActivity : ComponentActivity() {
     private val installedApps = mutableStateOf(emptyList<AppIdentity>())
     private val selectedApp = mutableStateOf<AppIdentity?>(null)
     private val selectedIncident = mutableStateOf<IncidentGroup?>(null)
+    private val includeDeviceInfo = mutableStateOf(false)
+    private var pendingRecording: RecordingInfo? = null
+    private var pendingIncident: IncidentGroup? = null
+    private var pendingZip = true
+    private val exportZipLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        uri?.let(::enqueueExport)
+    }
+    private val exportPlainLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        uri?.let(::enqueueExport)
+    }
     private val shizuku = AndroidShizukuAccess()
     private val permissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
         if (requestCode == SHIZUKU_PERMISSION) {
@@ -56,7 +72,7 @@ class MainActivity : ComponentActivity() {
                 when (screen.value) {
                     RootScreen.FEED -> screen.value = RootScreen.APPS
                     RootScreen.INCIDENT_DETAIL -> screen.value = RootScreen.INCIDENTS
-                    RootScreen.INCIDENTS -> screen.value = RootScreen.APPS
+                    RootScreen.INCIDENTS, RootScreen.RECORDINGS -> screen.value = RootScreen.APPS
                     RootScreen.ADB_HELP -> screen.value = RootScreen.ACCESS
                     else -> finish()
                 }
@@ -71,16 +87,28 @@ class MainActivity : ComponentActivity() {
                         backend = backend.value,
                         onApp = ::openApp,
                         onIncidents = { screen.value = RootScreen.INCIDENTS },
+                        onRecordings = { screen.value = RootScreen.RECORDINGS },
                         onAccess = { screen.value = if (backend.value == AccessBackend.ADB) RootScreen.ADB_HELP else RootScreen.ACCESS },
                     )
                     RootScreen.FEED -> selectedApp.value?.let { app ->
                         LiveFeedScreen(
                             app = app,
                             repository = (application as LogScopeApp).liveLogs,
+                            recordingController = (application as LogScopeApp).recordingController,
+                            onStartRecording = { filter -> startRecording(app.packageName, filter) },
+                            onStopRecording = ::stopRecording,
                             backend = backend.value,
                             onBack = { screen.value = RootScreen.APPS },
                         )
                     }
+                    RootScreen.RECORDINGS -> RecordingsScreen(
+                        controller = (application as LogScopeApp).recordingController,
+                        includeDeviceInfo = includeDeviceInfo.value,
+                        onIncludeDeviceInfoChange = { includeDeviceInfo.value = it },
+                        onExport = ::beginExportRecording,
+                        onDelete = { recording -> deleteRecording(recording.id) },
+                        onBack = { screen.value = RootScreen.APPS },
+                    )
                     RootScreen.INCIDENTS -> IncidentsScreen(
                         storage = (application as LogScopeApp).incidentStorage,
                         onApps = { screen.value = RootScreen.APPS },
@@ -90,6 +118,9 @@ class MainActivity : ComponentActivity() {
                         IncidentDetailScreen(
                             group = group,
                             onBack = { screen.value = RootScreen.INCIDENTS },
+                            onExport = { beginExportIncident(group) },
+                            includeDeviceInfo = includeDeviceInfo.value,
+                            onIncludeDeviceInfoChange = { includeDeviceInfo.value = it },
                             onDelete = ::deleteSelectedIncident,
                         )
                     }
@@ -163,6 +194,46 @@ class MainActivity : ComponentActivity() {
                 screen.value = RootScreen.INCIDENTS
             }
         }.start()
+    }
+
+
+    private fun startRecording(packageName: String, filter: andromedvn.logscope.logs.LogFilter) {
+        Thread { (application as LogScopeApp).recordingController.start(packageName, filter) }.start()
+    }
+
+    private fun stopRecording() {
+        Thread { (application as LogScopeApp).recordingController.stop() }.start()
+    }
+
+    private fun deleteRecording(id: String) {
+        Thread { (application as LogScopeApp).recordingController.deleteRecording(id) }.start()
+    }
+
+    private fun beginExportRecording(recording: RecordingInfo, zip: Boolean) {
+        pendingRecording = recording
+        pendingIncident = null
+        pendingZip = zip
+        if (zip) exportZipLauncher.launch("LogScope-${recording.packageName}-${recording.id}.zip")
+        else exportPlainLauncher.launch("LogScope-${recording.packageName}-${recording.id}.log")
+    }
+
+    private fun beginExportIncident(group: IncidentGroup) {
+        pendingRecording = null
+        pendingIncident = group
+        pendingZip = true
+        exportZipLauncher.launch("LogScope-incident-${group.type}-${System.currentTimeMillis()}.zip")
+    }
+
+    private fun enqueueExport(uri: Uri) {
+        ExportWorker.enqueue(
+            context = this,
+            uri = uri,
+            recordingId = pendingRecording?.id,
+            incidentSignature = pendingIncident?.signature,
+            includeDeviceInfo = includeDeviceInfo.value,
+            format = if (pendingZip) "zip" else "plain",
+        )
+        Toast.makeText(this, "Export queued", Toast.LENGTH_SHORT).show()
     }
 
     private fun openApp(app: AppIdentity) {

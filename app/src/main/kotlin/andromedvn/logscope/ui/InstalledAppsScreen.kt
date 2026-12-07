@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,7 @@ fun InstalledAppsScreen(
     onApp: (AppIdentity) -> Unit,
     onAccess: () -> Unit,
     onIncidents: () -> Unit,
+    onRecordings: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
     val visibleApps = filterInstalledApps(apps, query)
@@ -58,6 +60,7 @@ fun InstalledAppsScreen(
                 color = LogScopeColors.Muted,
                 modifier = Modifier.padding(top = 5.dp, bottom = 13.dp),
             )
+            TextButton(onClick = onRecordings) { Text("Recordings") }
             WarmSearchField(query, { query = it }, "Search name or package")
             SectionLabel("${visibleApps.size} apps · current user")
         }

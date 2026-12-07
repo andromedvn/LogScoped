@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -81,7 +82,14 @@ fun IncidentsScreen(storage: IncidentStorage, onApps: () -> Unit, onIncident: (I
 }
 
 @Composable
-fun IncidentDetailScreen(group: IncidentGroup, onBack: () -> Unit, onDelete: () -> Unit) {
+fun IncidentDetailScreen(
+    group: IncidentGroup,
+    onBack: () -> Unit,
+    onExport: () -> Unit,
+    includeDeviceInfo: Boolean,
+    onIncludeDeviceInfoChange: (Boolean) -> Unit,
+    onDelete: () -> Unit,
+) {
     var confirmDelete by remember { mutableStateOf(false) }
     val timeFormat = remember { SimpleDateFormat("MMM d · HH:mm:ss", Locale.US) }
     Column(Modifier.fillMaxSize().background(LogScopeColors.Background).verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -102,6 +110,11 @@ fun IncidentDetailScreen(group: IncidentGroup, onBack: () -> Unit, onDelete: () 
         SectionLabel("Offline summary")
         Text(OfflineIncidentSummary.summarize(group), color = LogScopeColors.Muted)
         VerticalSpace(16)
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Checkbox(includeDeviceInfo, onIncludeDeviceInfoChange)
+            Text("Include device info", color = LogScopeColors.Muted)
+        }
+        WarmOutlinedButton("Export incident", onExport)
         WarmOutlinedButton("Delete incident group", { confirmDelete = true })
     }
     if (confirmDelete) {
