@@ -58,6 +58,7 @@ fun IncidentsScreen(storage: IncidentStorage, onApps: () -> Unit, onIncident: (I
             Column(Modifier.weight(1f).padding(28.dp), verticalArrangement = Arrangement.Center) {
                 Text("No incidents yet", style = MaterialTheme.typography.headlineMedium)
                 Text("Capture is running. New Java, native, and ANR groups will appear here without using AI.", color = LogScopeColors.Muted)
+                DebugIncidentButton()
             }
         } else {
             LazyColumn(Modifier.weight(1f)) {
