@@ -4,7 +4,7 @@ Native Android per-app log inspection with Shizuku, deterministic incident
 history, recording/export, and optional explicit-action AI reports.
 
 **Status:** MVP implementation and local verification are complete. The debug
-and release suites each have 67 passing JVM tests, both lint variants are clean,
+and release suites each have 70 passing JVM tests, both lint variants are clean,
 and an unsigned minified release APK builds successfully. Physical-device QA is
 in progress. This repository is not yet a published release.
 

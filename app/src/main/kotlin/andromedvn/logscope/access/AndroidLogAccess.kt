@@ -7,9 +7,26 @@ import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuRemoteProcess
 import java.io.InputStream
 
+internal fun hasShizukuPermission(
+    isAvailable: () -> Boolean,
+    checkPermission: () -> Int,
+    grantedValue: Int,
+): Boolean {
+    if (!isAvailable()) return false
+    return try {
+        checkPermission() == grantedValue
+    } catch (_: IllegalStateException) {
+        false
+    }
+}
+
 class AndroidShizukuAccess : ShizukuAccess {
     override fun isAvailable(): Boolean = Shizuku.pingBinder() && !Shizuku.isPreV11()
-    override fun hasPermission(): Boolean = Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+    override fun hasPermission(): Boolean = hasShizukuPermission(
+        isAvailable = ::isAvailable,
+        checkPermission = Shizuku::checkSelfPermission,
+        grantedValue = PackageManager.PERMISSION_GRANTED,
+    )
 }
 
 class ShizukuDirectProcessLauncher : PrivilegedProcessLauncher {
