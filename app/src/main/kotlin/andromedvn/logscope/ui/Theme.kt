@@ -1,6 +1,8 @@
 package andromedvn.logscope.ui
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -85,6 +87,10 @@ fun LogScopeTheme(content: @Composable () -> Unit) {
             onError = LogScopeColors.OnAccent,
         ),
         typography = LogScopeTypography,
-        content = content,
+        content = {
+            CompositionLocalProvider(LocalContentColor provides LogScopeColors.Text) {
+                content()
+            }
+        },
     )
 }
