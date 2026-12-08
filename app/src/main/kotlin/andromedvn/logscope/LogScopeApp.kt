@@ -11,6 +11,9 @@ import andromedvn.logscope.logs.LogEntry
 import androidx.room.Room
 import andromedvn.logscope.logs.LiveLogRepository
 import andromedvn.logscope.recordings.RecordingController
+import andromedvn.logscope.ai.AiReportStore
+import andromedvn.logscope.ai.AiSettingsStore
+import andromedvn.logscope.ai.AndroidKeystoreCredentialVault
 import java.io.File
 
 class LogScopeApp : Application() {
@@ -23,6 +26,12 @@ class LogScopeApp : Application() {
     lateinit var incidentDetector: IncidentDetector
         private set
     lateinit var recordingController: RecordingController
+        private set
+    lateinit var aiSettingsStore: AiSettingsStore
+        private set
+    lateinit var aiCredentialVault: AndroidKeystoreCredentialVault
+        private set
+    lateinit var aiReportStore: AiReportStore
         private set
 
     override fun onCreate() {
@@ -40,6 +49,9 @@ class LogScopeApp : Application() {
         incidentDetector = IncidentDetector(registry, incidentStorage::saveOccurrence)
         recordingController = RecordingController(registry, filesDir.resolve("recordings").toPath(), System::currentTimeMillis)
         recordingController.recoverInterrupted()
+        aiSettingsStore = AiSettingsStore(this)
+        aiCredentialVault = AndroidKeystoreCredentialVault(this)
+        aiReportStore = AiReportStore(filesDir.resolve("ai-reports").toPath())
     }
 
     fun acceptLog(entry: LogEntry) {

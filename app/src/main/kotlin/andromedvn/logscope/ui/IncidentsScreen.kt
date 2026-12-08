@@ -86,6 +86,7 @@ fun IncidentDetailScreen(
     group: IncidentGroup,
     onBack: () -> Unit,
     onExport: () -> Unit,
+    onAiReport: () -> Unit,
     includeDeviceInfo: Boolean,
     onIncludeDeviceInfoChange: (Boolean) -> Unit,
     onDelete: () -> Unit,
@@ -114,6 +115,7 @@ fun IncidentDetailScreen(
             Checkbox(includeDeviceInfo, onIncludeDeviceInfoChange)
             Text("Include device info", color = LogScopeColors.Muted)
         }
+        WarmOutlinedButton("AI incident report", onAiReport)
         WarmOutlinedButton("Export incident", onExport)
         WarmOutlinedButton("Delete incident group", { confirmDelete = true })
     }

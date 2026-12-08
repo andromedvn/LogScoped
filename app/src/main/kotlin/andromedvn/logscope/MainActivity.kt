@@ -19,6 +19,7 @@ import andromedvn.logscope.incidents.IncidentGroup
 import andromedvn.logscope.recordings.ExportWorker
 import andromedvn.logscope.recordings.RecordingInfo
 import andromedvn.logscope.ui.RecordingsScreen
+import andromedvn.logscope.ui.AiReportScreen
 import androidx.activity.result.contract.ActivityResultContracts
 import android.net.Uri
 import android.widget.Toast
@@ -31,7 +32,7 @@ import andromedvn.logscope.ui.LiveFeedScreen
 import andromedvn.logscope.ui.LogScopeTheme
 import rikka.shizuku.Shizuku
 
-private enum class RootScreen { APPS, FEED, RECORDINGS, INCIDENTS, INCIDENT_DETAIL, ACCESS, ADB_HELP }
+private enum class RootScreen { APPS, FEED, RECORDINGS, INCIDENTS, INCIDENT_DETAIL, AI_REPORT, ACCESS, ADB_HELP }
 
 class MainActivity : ComponentActivity() {
     private val screen = mutableStateOf(RootScreen.APPS)
@@ -72,6 +73,7 @@ class MainActivity : ComponentActivity() {
                 when (screen.value) {
                     RootScreen.FEED -> screen.value = RootScreen.APPS
                     RootScreen.INCIDENT_DETAIL -> screen.value = RootScreen.INCIDENTS
+                    RootScreen.AI_REPORT -> screen.value = RootScreen.INCIDENT_DETAIL
                     RootScreen.INCIDENTS, RootScreen.RECORDINGS -> screen.value = RootScreen.APPS
                     RootScreen.ADB_HELP -> screen.value = RootScreen.ACCESS
                     else -> finish()
@@ -119,9 +121,19 @@ class MainActivity : ComponentActivity() {
                             group = group,
                             onBack = { screen.value = RootScreen.INCIDENTS },
                             onExport = { beginExportIncident(group) },
+                            onAiReport = { screen.value = RootScreen.AI_REPORT },
                             includeDeviceInfo = includeDeviceInfo.value,
                             onIncludeDeviceInfoChange = { includeDeviceInfo.value = it },
                             onDelete = ::deleteSelectedIncident,
+                        )
+                    }
+                    RootScreen.AI_REPORT -> selectedIncident.value?.let { group ->
+                        AiReportScreen(
+                            group = group,
+                            settingsStore = (application as LogScopeApp).aiSettingsStore,
+                            credentialVault = (application as LogScopeApp).aiCredentialVault,
+                            reportStore = (application as LogScopeApp).aiReportStore,
+                            onBack = { screen.value = RootScreen.INCIDENT_DETAIL },
                         )
                     }
                     RootScreen.ACCESS -> AccessErrorScreen(
