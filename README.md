@@ -3,9 +3,19 @@
 Native Android per-app log inspection with Shizuku, deterministic incident
 history, recording/export, and optional explicit-action AI reports.
 
-**Status:** early implementation. The product direction, MVP specification,
-mockups, and all four feasibility spikes are complete. This repository is not
-yet a release.
+**Status:** MVP implementation and local verification are complete. The debug
+and release suites each have 64 passing JVM tests, both lint variants are clean,
+and an unsigned minified release APK builds successfully. Physical-device QA is
+in progress. This repository is not yet a published release.
+
+## Implemented
+
+- Installed-app picker with isolated per-UID live feeds and composed filters.
+- Shizuku foreground capture, ADB-grant fallback, and explicit error states.
+- Java/native crash and ANR grouping with Room history and bounded excerpts.
+- Bounded recording, interruption recovery, deletion, and plain/ZIP SAF export.
+- Optional AI reports with exact redacted previews, Keystore credentials,
+  one-shot HTTPS requests, saved reports, and deterministic offline summaries.
 
 ## Build constraints
 

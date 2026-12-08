@@ -84,6 +84,7 @@ class JdkHttpTransport : HttpTransport {
         return try {
             val bytes = body.toByteArray(Charsets.UTF_8)
             connection.requestMethod = "POST"
+            connection.instanceFollowRedirects = false
             connection.connectTimeout = 20_000
             connection.readTimeout = 60_000
             connection.doOutput = true

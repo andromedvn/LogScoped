@@ -74,6 +74,9 @@ class LiveLogRepository(
     }
 
     @Synchronized
+    fun filterFor(packageName: String): LogFilter = filters[packageName] ?: LogFilter()
+
+    @Synchronized
     fun accept(entry: LogEntry) {
         val packages = entry.uid?.let(registry::packagesForUid).orEmpty()
         if (packages.isEmpty()) return

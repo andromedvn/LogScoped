@@ -91,4 +91,13 @@ class LiveLogRepositoryTest {
         assertEquals(listOf("shared"), lines.entriesFor("example.shared.one").map { it.entry.message })
         assertTrue(lines.entriesFor("example.hat").isEmpty())
     }
+
+    @Test
+    fun `filter can be restored when a feed screen is recreated`() {
+        val repository = LiveLogRepository(PackageRegistry())
+        val filter = LogFilter(minimumLevel = LogLevel.WARNING, tag = "Sync", query = "migration", caseSensitive = true)
+        repository.setFilter("example.hat", filter)
+        assertEquals(filter, repository.filterFor("example.hat"))
+        assertEquals(LogFilter(), repository.filterFor("unseen.package"))
+    }
 }

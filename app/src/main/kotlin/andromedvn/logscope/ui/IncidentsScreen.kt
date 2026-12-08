@@ -39,8 +39,9 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun IncidentsScreen(storage: IncidentStorage, onApps: () -> Unit, onIncident: (IncidentGroup) -> Unit) {
+fun IncidentsScreen(storage: IncidentStorage, onApps: () -> Unit, onIncident: (IncidentGroup) -> Unit, onDeleteAll: () -> Unit) {
     var groups by remember { mutableStateOf(emptyList<IncidentGroup>()) }
+    var confirmDeleteAll by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         while (true) {
             groups = withContext(Dispatchers.IO) { storage.listGroups() }
@@ -51,6 +52,7 @@ fun IncidentsScreen(storage: IncidentStorage, onApps: () -> Unit, onIncident: (I
         Column(Modifier.padding(16.dp)) {
             Text("Incident history", style = MaterialTheme.typography.headlineMedium)
             Text("Deterministic crash and ANR groups saved on this phone.", color = LogScopeColors.Muted)
+            if (groups.isNotEmpty()) TextButton(onClick = { confirmDeleteAll = true }) { Text("Delete all history", color = LogScopeColors.Danger) }
         }
         if (groups.isEmpty()) {
             Column(Modifier.weight(1f).padding(28.dp), verticalArrangement = Arrangement.Center) {
@@ -78,6 +80,15 @@ fun IncidentsScreen(storage: IncidentStorage, onApps: () -> Unit, onIncident: (I
             }
         }
         LogScopeBottomNav("incidents", onApps = onApps, onIncidents = {})
+    }
+    if (confirmDeleteAll) {
+        AlertDialog(
+            onDismissRequest = { confirmDeleteAll = false },
+            title = { Text("Delete all incident history?") },
+            text = { Text("This removes every incident group, excerpt, and saved AI report from this phone. Recordings are kept separately.") },
+            confirmButton = { TextButton(onClick = { confirmDeleteAll = false; onDeleteAll() }) { Text("Delete all", color = LogScopeColors.Danger) } },
+            dismissButton = { TextButton(onClick = { confirmDeleteAll = false }) { Text("Cancel") } },
+        )
     }
 }
 

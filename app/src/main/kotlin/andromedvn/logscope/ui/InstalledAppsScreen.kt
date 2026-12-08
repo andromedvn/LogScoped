@@ -71,7 +71,7 @@ fun InstalledAppsScreen(
                 color = LogScopeColors.Muted,
             )
         } else {
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                 items(visibleApps, key = AppIdentity::packageName) { app ->
                     Row(
                         modifier = Modifier

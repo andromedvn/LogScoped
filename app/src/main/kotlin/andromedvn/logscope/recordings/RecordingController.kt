@@ -56,6 +56,7 @@ class RecordingController(
             reason = "recording",
         )
         active = Active(info, partial)
+        writeMetadata(info)
         stateListener?.invoke(info)
         return info
     }
@@ -113,11 +114,12 @@ class RecordingController(
             paths.filter { it.fileName.toString().endsWith(".part") }.iterator().asSequence().toList().map { partial ->
                 val id = partial.fileName.toString().removeSuffix(".part")
                 val path = directory.resolve("$id.log")
+                val previous = runCatching { readMetadata(directory.resolve("$id.meta")) }.getOrNull()
                 val info = RecordingInfo(
                     id = id,
-                    packageName = "unknown",
-                    filter = LogFilter(),
-                    startedAt = Files.getLastModifiedTime(partial).toMillis(),
+                    packageName = previous?.packageName ?: "unknown",
+                    filter = previous?.filter ?: LogFilter(),
+                    startedAt = previous?.startedAt ?: Files.getLastModifiedTime(partial).toMillis(),
                     endedAt = now(),
                     lineCount = Files.readAllLines(partial, StandardCharsets.UTF_8).size.toLong(),
                     byteCount = Files.size(partial),
@@ -138,12 +140,13 @@ class RecordingController(
         return Files.list(directory).use { paths ->
             paths.filter { it.fileName.toString().endsWith(".meta") }.iterator().asSequence().toList().mapNotNull { path ->
                 runCatching { readMetadata(path) }.getOrNull()
-            }.sortedByDescending { it.startedAt }
+            }.map { info -> active?.info?.takeIf { it.id == info.id } ?: info }.sortedByDescending { it.startedAt }
         }
     }
 
     @Synchronized
     fun deleteRecording(id: String) {
+        if (active?.info?.id == id) finish("completed")
         Files.deleteIfExists(directory.resolve("$id.log"))
         Files.deleteIfExists(directory.resolve("$id.meta"))
         Files.deleteIfExists(directory.resolve("$id.part"))

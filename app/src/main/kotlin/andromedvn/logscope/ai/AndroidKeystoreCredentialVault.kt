@@ -35,7 +35,7 @@ class AndroidKeystoreCredentialVault(context: Context) {
     }
 
     fun clear() {
-        preferences.edit { remove("ciphertext").remove("iv") }
+        preferences.edit(commit = true) { remove("ciphertext").remove("iv") }
     }
 
     private fun key(): SecretKey {

@@ -65,8 +65,10 @@ fun RecordingsScreen(
                         Text("${recording.state} · ${recording.reason}", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Faint)
                         Text("${recording.lineCount} lines · ${recording.byteCount / 1024} KiB", color = LogScopeColors.Muted)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { onExport(recording, false) }) { Text("Export log") }
-                            TextButton(onClick = { onExport(recording, true) }) { Text("Export ZIP") }
+                            if (recording.state != andromedvn.logscope.recordings.RecordingState.RECORDING) {
+                                TextButton(onClick = { onExport(recording, false) }) { Text("Export log") }
+                                TextButton(onClick = { onExport(recording, true) }) { Text("Export ZIP") }
+                            }
                             TextButton(onClick = { onDelete(recording) }) { Text("Delete", color = LogScopeColors.Danger) }
                         }
                     }

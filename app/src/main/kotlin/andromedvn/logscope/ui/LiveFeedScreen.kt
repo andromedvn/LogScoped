@@ -50,24 +50,25 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private enum class TimeMode { LIVE, LAST_15_MIN, LAST_HOUR }
+enum class TimeMode { LIVE, LAST_15_MIN, LAST_HOUR }
 
 @Composable
 fun LiveFeedScreen(
     app: AppIdentity,
     repository: LiveLogRepository,
     recordingController: andromedvn.logscope.recordings.RecordingController,
+    timeMode: TimeMode,
+    onTimeModeChange: (TimeMode) -> Unit,
     onStartRecording: (LogFilter) -> Unit,
     onStopRecording: () -> Unit,
     backend: AccessBackend,
     onBack: () -> Unit,
 ) {
     val packageName = app.packageName
-    var filter by remember(packageName) { mutableStateOf(LogFilter()) }
+    var filter by remember(packageName) { mutableStateOf(repository.filterFor(packageName)) }
     var displayed by remember(packageName) { mutableStateOf(emptyList<AttributedLogEntry>()) }
     var viewState by remember(packageName) { mutableStateOf(FeedViewState()) }
     var activeRecording by remember(packageName) { mutableStateOf(recordingController.activeRecording()) }
-    var timeMode by remember(packageName) { mutableStateOf(TimeMode.LIVE) }
     var showTagDialog by remember(packageName) { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val timeFormat = remember { SimpleDateFormat("HH:mm:ss", Locale.US) }
@@ -160,13 +161,14 @@ fun LiveFeedScreen(
             }
             FilterPill(if (filter.tag == null) "Tag · All" else "Tag · ${filter.tag}", filter.tag != null) { showTagDialog = true }
             FilterPill(timeLabel(timeMode), timeMode != TimeMode.LIVE) {
-                timeMode = when (timeMode) {
+                val newMode = when (timeMode) {
                     TimeMode.LIVE -> TimeMode.LAST_15_MIN
                     TimeMode.LAST_15_MIN -> TimeMode.LAST_HOUR
                     TimeMode.LAST_HOUR -> TimeMode.LIVE
                 }
+                onTimeModeChange(newMode)
                 val now = System.currentTimeMillis() / 1_000
-                filter = filter.copy(fromEpochSeconds = when (timeMode) {
+                filter = filter.copy(fromEpochSeconds = when (newMode) {
                     TimeMode.LIVE -> null
                     TimeMode.LAST_15_MIN -> now - 900
                     TimeMode.LAST_HOUR -> now - 3_600
@@ -193,7 +195,7 @@ fun LiveFeedScreen(
                 )
                 if (filter != LogFilter()) WarmButton("Clear filters", {
                     filter = LogFilter()
-                    timeMode = TimeMode.LIVE
+                    onTimeModeChange(TimeMode.LIVE)
                 })
             }
         } else {

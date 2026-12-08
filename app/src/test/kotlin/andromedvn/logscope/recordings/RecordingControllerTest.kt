@@ -73,4 +73,21 @@ class RecordingControllerTest {
         assertTrue(controller.listRecordings().isEmpty())
         assertTrue(!Files.exists(recovered.path))
     }
+
+    @Test
+    fun `interruption recovery preserves the selected app filter and start time`() {
+        val filter = LogFilter(tag = "Sync", query = "migration")
+        val firstProcess = RecordingController(registry(), temp, now = { 1_000 })
+        firstProcess.start("example.hat", filter)
+        firstProcess.accept(entry(10241, "migration kept"))
+
+        val secondProcess = RecordingController(registry(), temp, now = { 5_000 })
+        val recovered = secondProcess.recoverInterrupted().single()
+        assertEquals("example.hat", recovered.packageName)
+        assertEquals(filter, recovered.filter)
+        assertEquals(1_000, recovered.startedAt)
+        assertEquals(5_000, recovered.endedAt)
+        assertEquals(1, recovered.lineCount)
+        assertEquals(RecordingState.PARTIAL, recovered.state)
+    }
 }

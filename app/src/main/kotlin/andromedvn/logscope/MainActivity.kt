@@ -20,6 +20,7 @@ import andromedvn.logscope.recordings.ExportWorker
 import andromedvn.logscope.recordings.RecordingInfo
 import andromedvn.logscope.ui.RecordingsScreen
 import andromedvn.logscope.ui.AiReportScreen
+import andromedvn.logscope.ui.TimeMode
 import androidx.activity.result.contract.ActivityResultContracts
 import android.net.Uri
 import android.widget.Toast
@@ -41,6 +42,7 @@ class MainActivity : ComponentActivity() {
     private val selectedApp = mutableStateOf<AppIdentity?>(null)
     private val selectedIncident = mutableStateOf<IncidentGroup?>(null)
     private val includeDeviceInfo = mutableStateOf(false)
+    private val feedTimeModes = mutableMapOf<String, TimeMode>()
     private var pendingRecording: RecordingInfo? = null
     private var pendingIncident: IncidentGroup? = null
     private var pendingZip = true
@@ -97,6 +99,8 @@ class MainActivity : ComponentActivity() {
                             app = app,
                             repository = (application as LogScopeApp).liveLogs,
                             recordingController = (application as LogScopeApp).recordingController,
+                            timeMode = feedTimeModes[app.packageName] ?: TimeMode.LIVE,
+                            onTimeModeChange = { feedTimeModes[app.packageName] = it },
                             onStartRecording = { filter -> startRecording(app.packageName, filter) },
                             onStopRecording = ::stopRecording,
                             backend = backend.value,
@@ -115,6 +119,7 @@ class MainActivity : ComponentActivity() {
                         storage = (application as LogScopeApp).incidentStorage,
                         onApps = { screen.value = RootScreen.APPS },
                         onIncident = ::openIncident,
+                        onDeleteAll = ::deleteAllHistory,
                     )
                     RootScreen.INCIDENT_DETAIL -> selectedIncident.value?.let { group ->
                         IncidentDetailScreen(
@@ -197,10 +202,18 @@ class MainActivity : ComponentActivity() {
         screen.value = RootScreen.INCIDENT_DETAIL
     }
 
+    private fun deleteAllHistory() {
+        Thread {
+            (application as LogScopeApp).incidentStorage.deleteAll()
+            (application as LogScopeApp).aiReportStore.deleteAll()
+        }.start()
+    }
+
     private fun deleteSelectedIncident() {
         val group = selectedIncident.value ?: return
         Thread {
             (application as LogScopeApp).incidentStorage.deleteGroup(group.signature)
+            (application as LogScopeApp).aiReportStore.delete(group.signature)
             runOnUiThread {
                 selectedIncident.value = null
                 screen.value = RootScreen.INCIDENTS

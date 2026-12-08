@@ -135,6 +135,7 @@ class LogCaptureService : Service() {
             .setSmallIcon(R.drawable.ic_logscope)
             .setContentTitle("LogScope")
             .setContentText(text)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setOngoing(true)
             .addAction(0, "Stop", stopIntent)
             .build()
