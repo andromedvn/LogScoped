@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -143,7 +144,7 @@ fun SmallBadge(text: String, color: Color = LogScopeColors.Muted) {
 
 @Composable
 fun LogScopeBottomNav(selected: String, onApps: () -> Unit, onIncidents: () -> Unit) {
-    Row(Modifier.fillMaxWidth().background(LogScopeColors.Surface).padding(horizontal = 12.dp)) {
+    Row(Modifier.fillMaxWidth().background(LogScopeColors.Surface).navigationBarsPadding().padding(horizontal = 12.dp)) {
         TextButton(onClick = onApps, modifier = Modifier.weight(1f).heightIn(min = 58.dp)) {
             Text("[ ]  Apps", color = if (selected == "apps") LogScopeColors.AccentStrong else LogScopeColors.Faint)
         }

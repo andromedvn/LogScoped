@@ -140,7 +140,7 @@ class RecordingController(
         return Files.list(directory).use { paths ->
             paths.filter { it.fileName.toString().endsWith(".meta") }.iterator().asSequence().toList().mapNotNull { path ->
                 runCatching { readMetadata(path) }.getOrNull()
-            }.map { info -> active?.info?.takeIf { it.id == info.id } ?: info }.sortedByDescending { it.startedAt }
+            }.map(::reconcileWithFile).sortedByDescending { it.startedAt }
         }
     }
 
@@ -150,6 +150,14 @@ class RecordingController(
         Files.deleteIfExists(directory.resolve("$id.log"))
         Files.deleteIfExists(directory.resolve("$id.meta"))
         Files.deleteIfExists(directory.resolve("$id.part"))
+    }
+
+    private fun reconcileWithFile(info: RecordingInfo): RecordingInfo {
+        active?.info?.takeIf { it.id == info.id }?.let { return it }
+        if (info.state == RecordingState.RECORDING || !Files.exists(info.path)) return info
+        val actualBytes = Files.size(info.path)
+        if (actualBytes == info.byteCount) return info
+        return info.copy(byteCount = actualBytes).also(::writeMetadata)
     }
 
     private fun readMetadata(path: Path): RecordingInfo {

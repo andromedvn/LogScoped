@@ -90,4 +90,21 @@ class RecordingControllerTest {
         assertEquals(1, recovered.lineCount)
         assertEquals(RecordingState.PARTIAL, recovered.state)
     }
+
+    @Test
+    fun `saved size follows the actual log when metadata is stale`() {
+        val controller = RecordingController(registry(), temp, now = { 1_000 })
+        controller.start("example.hat", LogFilter())
+        controller.accept(entry(10241, "x".repeat(4_096)))
+        val saved = controller.stop()
+        val metadata = temp.resolve("${saved.id}.meta")
+        val stale = Files.readAllLines(metadata).map { line ->
+            if (line.startsWith("bytes\t")) "bytes\t0" else line
+        }
+        Files.write(metadata, stale, Charsets.UTF_8)
+
+        val listed = controller.listRecordings().single()
+        assertEquals(Files.size(saved.path), listed.byteCount)
+        assertTrue(listed.byteCount > 0)
+    }
 }

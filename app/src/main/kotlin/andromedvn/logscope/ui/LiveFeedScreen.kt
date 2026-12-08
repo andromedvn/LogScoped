@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -89,7 +90,7 @@ fun LiveFeedScreen(
         if (!viewState.paused && displayed.isNotEmpty()) listState.scrollToItem(displayed.lastIndex)
     }
 
-    Column(Modifier.fillMaxSize().background(LogScopeColors.Background)) {
+    Column(Modifier.fillMaxSize().background(LogScopeColors.Background).navigationBarsPadding()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -279,7 +280,7 @@ private fun LogRow(attributed: AttributedLogEntry, timeFormat: SimpleDateFormat)
             fontWeight = FontWeight.Bold,
             color = levelColor(entry.level),
         )
-        Column {
+        Column(Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(entry.tag, style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Accent, fontWeight = FontWeight.Bold)
                 if (attributed.shared) SmallBadge("Shared UID", LogScopeColors.Warning)
@@ -291,10 +292,10 @@ private fun LogRow(attributed: AttributedLogEntry, timeFormat: SimpleDateFormat)
 }
 
 private fun levelLabel(filter: LogFilter): String = when {
-    filter.exactLevels == setOf(LogLevel.ERROR) -> "Error only"
-    filter.minimumLevel == LogLevel.INFO -> "Info+"
-    filter.minimumLevel == LogLevel.WARNING -> "Warning+"
-    filter.minimumLevel == LogLevel.ERROR -> "Error+"
+    filter.exactLevels == setOf(LogLevel.ERROR) -> "Level · Error only"
+    filter.minimumLevel == LogLevel.INFO -> "Level · Info+"
+    filter.minimumLevel == LogLevel.WARNING -> "Level · Warning+"
+    filter.minimumLevel == LogLevel.ERROR -> "Level · Error+"
     else -> "Level · All"
 }
 

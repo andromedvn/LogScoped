@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Checkbox
@@ -56,7 +57,7 @@ fun RecordingsScreen(
             delay(1_000)
         }
     }
-    Column(Modifier.fillMaxSize().background(LogScopeColors.Background).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().background(LogScopeColors.Background).navigationBarsPadding().padding(16.dp)) {
         TextButton(onClick = onBack) { Text("← Back to apps") }
         Text("Recordings", style = MaterialTheme.typography.headlineMedium)
         Text("Bounded sessions and interrupted evidence saved on this phone.", color = LogScopeColors.Muted)
