@@ -28,12 +28,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
+
+enum class RecordingAction { STOP_SAVE, EXPORT_LOG, EXPORT_ZIP, DELETE }
+
+fun availableRecordingActions(state: andromedvn.logscope.recordings.RecordingState): List<RecordingAction> = when (state) {
+    andromedvn.logscope.recordings.RecordingState.RECORDING -> listOf(RecordingAction.STOP_SAVE, RecordingAction.DELETE)
+    andromedvn.logscope.recordings.RecordingState.SAVED,
+    andromedvn.logscope.recordings.RecordingState.PARTIAL,
+    -> listOf(RecordingAction.EXPORT_LOG, RecordingAction.EXPORT_ZIP, RecordingAction.DELETE)
+    andromedvn.logscope.recordings.RecordingState.FAILED -> listOf(RecordingAction.DELETE)
+}
+
 @Composable
 fun RecordingsScreen(
     controller: RecordingController,
     includeDeviceInfo: Boolean,
     onIncludeDeviceInfoChange: (Boolean) -> Unit,
     onExport: (RecordingInfo, Boolean) -> Unit,
+    onStopRecording: () -> Unit,
     onDelete: (RecordingInfo) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -64,12 +76,18 @@ fun RecordingsScreen(
                         Text(recording.packageName, style = MaterialTheme.typography.titleMedium)
                         Text("${recording.state} · ${recording.reason}", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Faint)
                         Text("${recording.lineCount} lines · ${recording.byteCount / 1024} KiB", color = LogScopeColors.Muted)
+                        if (recording.state == andromedvn.logscope.recordings.RecordingState.RECORDING) {
+                            Text("Still capturing. Stop and save to enable exports.", color = LogScopeColors.Warning)
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (recording.state != andromedvn.logscope.recordings.RecordingState.RECORDING) {
-                                TextButton(onClick = { onExport(recording, false) }) { Text("Export log") }
-                                TextButton(onClick = { onExport(recording, true) }) { Text("Export ZIP") }
+                            availableRecordingActions(recording.state).forEach { action ->
+                                when (action) {
+                                    RecordingAction.STOP_SAVE -> TextButton(onClick = onStopRecording) { Text("Stop & save") }
+                                    RecordingAction.EXPORT_LOG -> TextButton(onClick = { onExport(recording, false) }) { Text("Export log") }
+                                    RecordingAction.EXPORT_ZIP -> TextButton(onClick = { onExport(recording, true) }) { Text("Export ZIP") }
+                                    RecordingAction.DELETE -> TextButton(onClick = { onDelete(recording) }) { Text("Delete", color = LogScopeColors.Danger) }
+                                }
                             }
-                            TextButton(onClick = { onDelete(recording) }) { Text("Delete", color = LogScopeColors.Danger) }
                         }
                     }
                 }

@@ -112,6 +112,7 @@ class MainActivity : ComponentActivity() {
                         includeDeviceInfo = includeDeviceInfo.value,
                         onIncludeDeviceInfoChange = { includeDeviceInfo.value = it },
                         onExport = ::beginExportRecording,
+                        onStopRecording = ::stopRecording,
                         onDelete = { recording -> deleteRecording(recording.id) },
                         onBack = { screen.value = RootScreen.APPS },
                     )
