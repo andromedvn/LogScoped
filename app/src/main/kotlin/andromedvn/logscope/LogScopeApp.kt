@@ -5,6 +5,7 @@ import andromedvn.logscope.apps.PackageManagerAppSource
 import andromedvn.logscope.apps.PackageRegistry
 import andromedvn.logscope.incidents.IncidentDatabase
 import andromedvn.logscope.incidents.IncidentDetector
+import andromedvn.logscope.incidents.IncidentNotificationDispatcher
 import andromedvn.logscope.incidents.IncidentStorage
 import andromedvn.logscope.incidents.RoomIncidentStorage
 import andromedvn.logscope.logs.LogEntry
@@ -25,6 +26,7 @@ class LogScopeApp : Application() {
         private set
     lateinit var incidentDetector: IncidentDetector
         private set
+    private lateinit var incidentNotifications: IncidentNotificationDispatcher
     lateinit var recordingController: RecordingController
         private set
     lateinit var aiSettingsStore: AiSettingsStore
@@ -46,7 +48,11 @@ class LogScopeApp : Application() {
         }
         val database = Room.databaseBuilder(this, IncidentDatabase::class.java, "incidents.db").build()
         incidentStorage = RoomIncidentStorage(database.incidentDao(), filesDir.toPath())
-        incidentDetector = IncidentDetector(registry, incidentStorage::saveOccurrence)
+        incidentNotifications = IncidentNotificationDispatcher(this)
+        incidentDetector = IncidentDetector(registry) { record ->
+            incidentStorage.saveOccurrence(record)
+            incidentStorage.getGroup(record.signature)?.let(incidentNotifications::notify)
+        }
         recordingController = RecordingController(registry, filesDir.resolve("recordings").toPath(), System::currentTimeMillis)
         recordingController.recoverInterrupted()
         aiSettingsStore = AiSettingsStore(this)

@@ -306,5 +306,6 @@ class MainActivity : ComponentActivity() {
         private const val SHIZUKU_PERMISSION = 41
         private const val NOTIFICATION_PERMISSION = 42
         const val EXTRA_INCIDENT_SIGNATURE = "andromedvn.logscope.extra.INCIDENT_SIGNATURE"
+        const val ACTION_OPEN_INCIDENT = "andromedvn.logscope.action.OPEN_INCIDENT"
     }
 }
