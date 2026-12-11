@@ -1,18 +1,18 @@
 {
-  "timestamp": "2026-12-12T03:58:00+08:00",
-  "scope": "Log Scoped P1/W1 icon, Lock-on splash, alpha notification glyph, and full system-animation-scale reduced-motion handling",
-  "gradle": "BUILD SUCCESSFUL in 9m 54s",
+  "timestamp": "2026-12-12T06:13:43+08:00",
+  "scope": "Log Scoped P1/W1 Lock-on splash corrected to HAT canvas/system-splash transition",
+  "gradle": "BUILD SUCCESSFUL in 9m 28s (full gate) + BUILD SUCCESSFUL in 3m 47s (lint/assemble after unused-resource removal)",
   "tests": {
     "debug": {
       "files": 28,
-      "testcases": 80,
+      "testcases": 83,
       "failures": 0,
       "errors": 0,
       "skipped": 0
     },
     "release": {
       "files": 28,
-      "testcases": 80,
+      "testcases": 83,
       "failures": 0,
       "errors": 0,
       "skipped": 0
@@ -20,21 +20,23 @@
   },
   "lint": {
     "debug": {
-      "issues": 2,
+      "issues": 3,
       "counts": {
-        "Warning": 2
+        "Warning": 3
       },
       "ids": [
+        "VectorRaster",
         "ObsoleteSdkInt",
         "ObsoleteSdkInt"
       ]
     },
     "release": {
-      "issues": 2,
+      "issues": 3,
       "counts": {
-        "Warning": 2
+        "Warning": 3
       },
       "ids": [
+        "VectorRaster",
         "ObsoleteSdkInt",
         "ObsoleteSdkInt"
       ]
@@ -43,28 +45,25 @@
   "apks": {
     "debug": {
       "path": "C:\\Users\\dvn\\LogScope\\app\\build\\outputs\\apk\\debug\\app-debug.apk",
-      "bytes": 18609231,
-      "sha256": "969772cf06b214c55fefc62f3fb4c1c50e404f471808e781d9624cbff30353a8"
+      "bytes": 18609243,
+      "sha256": "873bdde57daf0764251b7c37620f85fb6a95490aab2238651b7400732660d755"
     },
     "release": {
       "path": "C:\\Users\\dvn\\LogScope\\app\\build\\outputs\\apk\\release\\app-release-unsigned.apk",
-      "bytes": 1429665,
-      "sha256": "8b538a7c064f43f36fba06184a537dce5ac7cc432a7ac5623e09de6b2199f4c1"
+      "bytes": 1445593,
+      "sha256": "1278c0fe1e8d84109b8a46f93d41bd5a2b33cf08ac68f4a7e564fbdc5bf48c36"
     }
   },
-  "review": {
-    "verdict": "passed",
-    "security_concerns": [],
-    "logic_errors": [],
-    "applied_suggestions": [
-      "alpha-only notification glyph",
-      "SplashSequence.finished() used for reduced-motion frame",
-      "cached reduced-motion detection",
-      "honors animator/transition/window animation scales",
-      "verification evidence under artifacts/verification"
-    ],
-    "deferred": [
-      "deep-link splash skipping and export filename prefix remain owner decisions"
-    ]
-  }
+  "geometry": {
+    "canvasDp": 124,
+    "displayScale": 1.6,
+    "contentScale": 0.4814189,
+    "finalContentWidthDp": 91.2,
+    "previousFinalContentWidthDp": 127.7
+  },
+  "systemSplash": "blank transparent 288dp icon, duration 0",
+  "notes": [
+    "Removed now-unused ic_logscope.xml after system splash switched to blank icon and notifications use alpha glyph.",
+    "VectorRaster warning is HAT-identical 288dp blank splash vector; ObsoleteSdkInt warnings are intentional v24/v26 qualifiers with minSdk 26."
+  ]
 }
