@@ -5,10 +5,14 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import andromedvn.logscope.access.AccessBackend
 import andromedvn.logscope.access.AndroidShizukuAccess
 import andromedvn.logscope.access.LogCaptureService
@@ -31,6 +35,7 @@ import andromedvn.logscope.ui.AdbHelpScreen
 import andromedvn.logscope.ui.InstalledAppsScreen
 import andromedvn.logscope.ui.LiveFeedScreen
 import andromedvn.logscope.ui.LogScopeTheme
+import andromedvn.logscope.ui.LogScopedSplashScreen
 import rikka.shizuku.Shizuku
 
 private enum class RootScreen { APPS, FEED, RECORDINGS, INCIDENTS, INCIDENT_DETAIL, AI_REPORT, ACCESS, ADB_HELP }
@@ -85,7 +90,13 @@ class MainActivity : ComponentActivity() {
         handleIncidentLink(intent)
         setContent {
             LogScopeTheme {
-                when (screen.value) {
+                var splashComplete by rememberSaveable { mutableStateOf(false) }
+                if (!splashComplete) {
+                    LogScopedSplashScreen(
+                        reducedMotion = isSystemAnimationDisabled(),
+                        onComplete = { splashComplete = true },
+                    )
+                } else when (screen.value) {
                     RootScreen.APPS -> InstalledAppsScreen(
                         apps = installedApps.value,
                         backend = backend.value,
@@ -301,6 +312,12 @@ class MainActivity : ComponentActivity() {
         }
         return true
     }
+
+    private fun isSystemAnimationDisabled(): Boolean = Settings.Global.getFloat(
+        contentResolver,
+        Settings.Global.ANIMATOR_DURATION_SCALE,
+        1f,
+    ) == 0f
 
     companion object {
         private const val SHIZUKU_PERMISSION = 41

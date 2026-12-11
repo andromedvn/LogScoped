@@ -43,7 +43,7 @@ fun InstalledAppsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("LogScope", style = MaterialTheme.typography.titleLarge)
+                Text("Log Scoped", style = MaterialTheme.typography.titleLarge)
                 Text("LOCAL EVIDENCE", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Faint)
             }
             StatusPill(

@@ -1,0 +1,55 @@
+{
+  "timestamp": "2026-12-12T03:58:00+08:00",
+  "scope": "Log Scoped P1/W1 icon, Lock-on splash, and alpha notification glyph",
+  "gradle": "BUILD SUCCESSFUL in 9m 54s",
+  "tests": {
+    "debug": {
+      "files": 28,
+      "testcases": 80,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "release": {
+      "files": 28,
+      "testcases": 80,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "lint": {
+    "debug": {
+      "issues": 2,
+      "counts": {
+        "Warning": 2
+      },
+      "ids": [
+        "ObsoleteSdkInt",
+        "ObsoleteSdkInt"
+      ]
+    },
+    "release": {
+      "issues": 2,
+      "counts": {
+        "Warning": 2
+      },
+      "ids": [
+        "ObsoleteSdkInt",
+        "ObsoleteSdkInt"
+      ]
+    }
+  },
+  "apks": {
+    "debug": {
+      "path": "C:\\Users\\dvn\\LogScope\\app\\build\\outputs\\apk\\debug\\app-debug.apk",
+      "bytes": 18609231,
+      "sha256": "5553f7b97779940b08377ab06fee4dd1bdc579a814197eda75e720aabc75a00d"
+    },
+    "release": {
+      "path": "C:\\Users\\dvn\\LogScope\\app\\build\\outputs\\apk\\release\\app-release-unsigned.apk",
+      "bytes": 1429665,
+      "sha256": "8b538a7c064f43f36fba06184a537dce5ac7cc432a7ac5623e09de6b2199f4c1"
+    }
+  }
+}

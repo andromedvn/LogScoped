@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="124"
+    android:viewportHeight="124">
+    <!-- Alpha-only notification glyph; no opaque launcher background. -->
+    <group
+        android:scaleX="0.70"
+        android:scaleY="0.70"
+        android:pivotX="62"
+        android:pivotY="62">
+        <path
+            android:pathData="M75.532,19.083 A45,45 0 0,1 104.917,48.468 M104.917,75.532 A45,45 0 0,1 75.532,104.917 M48.468,104.917 A45,45 0 0,1 19.083,75.532 M19.083,48.468 A45,45 0 0,1 48.468,19.083"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="6.6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M62,5 L62,13 M62,111 L62,119 M5,62 L13,62 M111,62 L119,62"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="4.4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <group
+            android:translateX="2"
+            android:translateY="-2">
+            <path
+                android:pathData="M36,47 L36,82 L58,82 M45,60 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0 M68,60 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0 M88,51 L88,69 C88,78 84,82 76,82 L72,82"
+                android:strokeColor="#FFFFFFFF"
+                android:strokeWidth="5.5"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+        </group>
+    </group>
+</vector>

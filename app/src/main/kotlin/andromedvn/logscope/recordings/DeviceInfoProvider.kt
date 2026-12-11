@@ -11,7 +11,7 @@ class DeviceInfoProvider(private val context: Context) {
             appendLine("Manufacturer: ${Build.MANUFACTURER}")
             appendLine("Model: ${Build.MODEL}")
             appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-            append("LogScope: ${app.versionName}")
+            append("Log Scoped: ${app.versionName}")
         }
     }
 }

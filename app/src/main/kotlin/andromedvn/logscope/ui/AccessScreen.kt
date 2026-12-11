@@ -31,19 +31,19 @@ fun AccessErrorScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         StatusPill("Capture paused", LogScopeColors.Danger)
-        Text("LogScope", style = MaterialTheme.typography.titleLarge)
+        Text("Log Scoped", style = MaterialTheme.typography.titleLarge)
         Text(
             when {
                 !shizukuAvailable -> "Shizuku isn't running"
-                !permissionGranted -> "LogScope needs log access"
+                !permissionGranted -> "Log Scoped needs log access"
                 else -> "Log access is interrupted"
             },
             style = MaterialTheme.typography.headlineMedium,
         )
         Text(
             when {
-                !shizukuAvailable -> "Start Shizuku, then reconnect. Saved history remains on this phone. LogScope has not switched to a weaker access path."
-                !permissionGranted -> "Shizuku is running, but LogScope is not authorized. Grant access in Shizuku to read per-app logs. There is no normal Android permission-prompt alternative."
+                !shizukuAvailable -> "Start Shizuku, then reconnect. Saved history remains on this phone. Log Scoped has not switched to a weaker access path."
+                !permissionGranted -> "Shizuku is running, but Log Scoped is not authorized. Grant access in Shizuku to read per-app logs. There is no normal Android permission-prompt alternative."
                 else -> "Reconnect to resume per-app capture."
             },
             color = LogScopeColors.Muted,
@@ -69,7 +69,7 @@ fun AdbHelpScreen(hasPermission: Boolean, onCheck: () -> Unit, onBack: () -> Uni
         StatusPill("ADB fallback · session limited", LogScopeColors.Warning)
         Text("Grant, then approve while visible", style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Run this once from a trusted computer. Android 13+ may also ask you to approve log access while LogScope is on screen.",
+            "Run this once from a trusted computer. Android 13+ may also ask you to approve log access while Log Scoped is on screen.",
             color = LogScopeColors.Muted,
         )
         SelectionContainer {
@@ -81,7 +81,7 @@ fun AdbHelpScreen(hasPermission: Boolean, onCheck: () -> Unit, onBack: () -> Uni
             )
         }
         Text(
-            "Not equivalent to Shizuku: a new session or expired approval can pause ADB capture. LogScope shows that state instead of pretending background access is guaranteed.",
+            "Not equivalent to Shizuku: a new session or expired approval can pause ADB capture. Log Scoped shows that state instead of pretending background access is guaranteed.",
             color = LogScopeColors.Muted,
         )
         StateRow("READ_LOGS", if (hasPermission) "Granted" else "Not granted")

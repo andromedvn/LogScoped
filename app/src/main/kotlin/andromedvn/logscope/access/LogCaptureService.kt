@@ -132,8 +132,8 @@ class LogCaptureService : Service() {
             else -> "Starting log capture"
         }
         return Notification.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_logscope)
-            .setContentTitle("LogScope")
+            .setSmallIcon(R.drawable.ic_logscope_notification)
+            .setContentTitle("Log Scoped")
             .setContentText(text)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setOngoing(true)
