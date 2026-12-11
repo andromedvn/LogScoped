@@ -11,6 +11,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import andromedvn.logscope.access.AccessBackend
@@ -91,9 +92,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             LogScopeTheme {
                 var splashComplete by rememberSaveable { mutableStateOf(false) }
+                val reducedMotion = remember { isSystemAnimationDisabled() }
                 if (!splashComplete) {
                     LogScopedSplashScreen(
-                        reducedMotion = isSystemAnimationDisabled(),
+                        reducedMotion = reducedMotion,
                         onComplete = { splashComplete = true },
                     )
                 } else when (screen.value) {
@@ -313,11 +315,13 @@ class MainActivity : ComponentActivity() {
         return true
     }
 
-    private fun isSystemAnimationDisabled(): Boolean = Settings.Global.getFloat(
-        contentResolver,
+    private fun isSystemAnimationDisabled(): Boolean = listOf(
         Settings.Global.ANIMATOR_DURATION_SCALE,
-        1f,
-    ) == 0f
+        Settings.Global.TRANSITION_ANIMATION_SCALE,
+        Settings.Global.WINDOW_ANIMATION_SCALE,
+    ).any { scale ->
+        Settings.Global.getFloat(contentResolver, scale, 1f) == 0f
+    }
 
     companion object {
         private const val SHIZUKU_PERMISSION = 41

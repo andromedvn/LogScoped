@@ -1,6 +1,6 @@
 {
   "timestamp": "2026-12-12T03:58:00+08:00",
-  "scope": "Log Scoped P1/W1 icon, Lock-on splash, and alpha notification glyph",
+  "scope": "Log Scoped P1/W1 icon, Lock-on splash, alpha notification glyph, and full system-animation-scale reduced-motion handling",
   "gradle": "BUILD SUCCESSFUL in 9m 54s",
   "tests": {
     "debug": {
@@ -44,12 +44,27 @@
     "debug": {
       "path": "C:\\Users\\dvn\\LogScope\\app\\build\\outputs\\apk\\debug\\app-debug.apk",
       "bytes": 18609231,
-      "sha256": "5553f7b97779940b08377ab06fee4dd1bdc579a814197eda75e720aabc75a00d"
+      "sha256": "969772cf06b214c55fefc62f3fb4c1c50e404f471808e781d9624cbff30353a8"
     },
     "release": {
       "path": "C:\\Users\\dvn\\LogScope\\app\\build\\outputs\\apk\\release\\app-release-unsigned.apk",
       "bytes": 1429665,
       "sha256": "8b538a7c064f43f36fba06184a537dce5ac7cc432a7ac5623e09de6b2199f4c1"
     }
+  },
+  "review": {
+    "verdict": "passed",
+    "security_concerns": [],
+    "logic_errors": [],
+    "applied_suggestions": [
+      "alpha-only notification glyph",
+      "SplashSequence.finished() used for reduced-motion frame",
+      "cached reduced-motion detection",
+      "honors animator/transition/window animation scales",
+      "verification evidence under artifacts/verification"
+    ],
+    "deferred": [
+      "deep-link splash skipping and export filename prefix remain owner decisions"
+    ]
   }
 }
