@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,6 +38,7 @@ fun InstalledAppsScreen(
     onAccess: () -> Unit,
     onIncidents: () -> Unit,
     onRecordings: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
     val visibleApps = filterInstalledApps(apps, query)
@@ -42,15 +47,21 @@ fun InstalledAppsScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text("Log Scoped", style = MaterialTheme.typography.titleLarge)
-                Text("LOCAL EVIDENCE", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Faint)
+                StatusPill(
+                    text = if (backend == AccessBackend.SHIZUKU) "Shizuku" else "ADB session",
+                    color = LogScopeColors.Success,
+                    modifier = Modifier.clickable(onClick = onAccess),
+                )
             }
-            StatusPill(
-                text = if (backend == AccessBackend.SHIZUKU) "Shizuku" else "ADB session",
-                color = LogScopeColors.Success,
-                modifier = Modifier.clickable(onClick = onAccess),
-            )
+            IconButton(onClick = onSettings) {
+                Icon(Icons.Default.Settings, contentDescription = "Settings")
+            }
         }
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text("Installed apps", style = MaterialTheme.typography.headlineMedium)

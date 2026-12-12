@@ -25,6 +25,8 @@ import andromedvn.logscope.recordings.ExportWorker
 import andromedvn.logscope.recordings.RecordingInfo
 import andromedvn.logscope.ui.RecordingsScreen
 import andromedvn.logscope.ui.AiReportScreen
+import andromedvn.logscope.ui.AppSettingsStore
+import andromedvn.logscope.ui.SettingsScreen
 import andromedvn.logscope.ui.TimeMode
 import androidx.activity.result.contract.ActivityResultContracts
 import android.net.Uri
@@ -39,7 +41,7 @@ import andromedvn.logscope.ui.LogScopeTheme
 import andromedvn.logscope.ui.LogScopedSplashScreen
 import rikka.shizuku.Shizuku
 
-private enum class RootScreen { APPS, FEED, RECORDINGS, INCIDENTS, INCIDENT_DETAIL, AI_REPORT, ACCESS, ADB_HELP }
+private enum class RootScreen { APPS, FEED, RECORDINGS, INCIDENTS, INCIDENT_DETAIL, AI_REPORT, SETTINGS, ACCESS, ADB_HELP }
 
 class MainActivity : ComponentActivity() {
     private val screen = mutableStateOf(RootScreen.APPS)
@@ -47,7 +49,8 @@ class MainActivity : ComponentActivity() {
     private val installedApps = mutableStateOf(emptyList<AppIdentity>())
     private val selectedApp = mutableStateOf<AppIdentity?>(null)
     private val selectedIncident = mutableStateOf<IncidentGroup?>(null)
-    private val includeDeviceInfo = mutableStateOf(false)
+    private val appSettings by lazy { AppSettingsStore(this) }
+    private val includeDeviceInfo by lazy { mutableStateOf(appSettings.includeDeviceInfo()) }
     private val feedTimeModes = mutableMapOf<String, TimeMode>()
     private var pendingRecording: RecordingInfo? = null
     private var pendingIncident: IncidentGroup? = null
@@ -82,7 +85,7 @@ class MainActivity : ComponentActivity() {
                     RootScreen.FEED -> screen.value = RootScreen.APPS
                     RootScreen.INCIDENT_DETAIL -> screen.value = RootScreen.INCIDENTS
                     RootScreen.AI_REPORT -> screen.value = RootScreen.INCIDENT_DETAIL
-                    RootScreen.INCIDENTS, RootScreen.RECORDINGS -> screen.value = RootScreen.APPS
+                    RootScreen.INCIDENTS, RootScreen.RECORDINGS, RootScreen.SETTINGS -> screen.value = RootScreen.APPS
                     RootScreen.ADB_HELP -> screen.value = RootScreen.ACCESS
                     else -> finish()
                 }
@@ -105,6 +108,7 @@ class MainActivity : ComponentActivity() {
                         onApp = ::openApp,
                         onIncidents = { screen.value = RootScreen.INCIDENTS },
                         onRecordings = { screen.value = RootScreen.RECORDINGS },
+                        onSettings = { screen.value = RootScreen.SETTINGS },
                         onAccess = { screen.value = if (backend.value == AccessBackend.ADB) RootScreen.ADB_HELP else RootScreen.ACCESS },
                     )
                     RootScreen.FEED -> selectedApp.value?.let { app ->
@@ -123,7 +127,7 @@ class MainActivity : ComponentActivity() {
                     RootScreen.RECORDINGS -> RecordingsScreen(
                         controller = (application as LogScopeApp).recordingController,
                         includeDeviceInfo = includeDeviceInfo.value,
-                        onIncludeDeviceInfoChange = { includeDeviceInfo.value = it },
+                        onIncludeDeviceInfoChange = ::updateIncludeDeviceInfo,
                         onExport = ::beginExportRecording,
                         onStopRecording = ::stopRecording,
                         onDelete = { recording -> deleteRecording(recording.id) },
@@ -142,7 +146,7 @@ class MainActivity : ComponentActivity() {
                             onExport = { beginExportIncident(group) },
                             onAiReport = { screen.value = RootScreen.AI_REPORT },
                             includeDeviceInfo = includeDeviceInfo.value,
-                            onIncludeDeviceInfoChange = { includeDeviceInfo.value = it },
+                            onIncludeDeviceInfoChange = ::updateIncludeDeviceInfo,
                             onDelete = ::deleteSelectedIncident,
                         )
                     }
@@ -155,6 +159,15 @@ class MainActivity : ComponentActivity() {
                             onBack = { screen.value = RootScreen.INCIDENT_DETAIL },
                         )
                     }
+                    RootScreen.SETTINGS -> SettingsScreen(
+                        backend = backend.value,
+                        includeDeviceInfo = includeDeviceInfo.value,
+                        onIncludeDeviceInfoChange = ::updateIncludeDeviceInfo,
+                        onAccess = { screen.value = if (backend.value == AccessBackend.ADB) RootScreen.ADB_HELP else RootScreen.ACCESS },
+                        onBack = { screen.value = RootScreen.APPS },
+                        settingsStore = (application as LogScopeApp).aiSettingsStore,
+                        credentialVault = (application as LogScopeApp).aiCredentialVault,
+                    )
                     RootScreen.ACCESS -> AccessErrorScreen(
                         shizukuAvailable = shizuku.isAvailable(),
                         permissionGranted = shizuku.hasPermission(),
@@ -246,6 +259,11 @@ class MainActivity : ComponentActivity() {
 
     private fun deleteRecording(id: String) {
         Thread { (application as LogScopeApp).recordingController.deleteRecording(id) }.start()
+    }
+
+    private fun updateIncludeDeviceInfo(value: Boolean) {
+        appSettings.setIncludeDeviceInfo(value)
+        includeDeviceInfo.value = value
     }
 
     private fun beginExportRecording(recording: RecordingInfo, zip: Boolean) {

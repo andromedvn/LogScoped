@@ -10,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import andromedvn.logscope.ai.AiReport
 import andromedvn.logscope.ai.AiReportStore
@@ -105,22 +103,15 @@ fun AiReportScreen(
         Text("AI incident report", style = MaterialTheme.typography.headlineMedium)
         Text(group.title, color = LogScopeColors.Muted)
         Text("Offline by default. Preparing a request never sends it.", color = LogScopeColors.Muted)
-        SectionLabel("Endpoint")
-        WarmSearchField(endpoint, { endpoint = it; prepared = null }, "https://api.openai.com/v1")
-        SectionLabel("Model")
-        WarmSearchField(model, { model = it; prepared = null }, "Model name")
-        SectionLabel("Credential")
-        OutlinedTextField(
-            value = credential,
-            onValueChange = { credential = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(if (credentialSaved) "Credential saved; enter to replace" else "User-provided API key") },
-            visualTransformation = PasswordVisualTransformation(),
-            singleLine = true,
-        )
-        Text("AES-GCM encrypted with Android Keystore. Never included in previews, logs, or exports.", color = LogScopeColors.Muted)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 10.dp)) {
-            WarmOutlinedButton("Save settings & credential", {
+        AiConnectionFields(
+            endpoint = endpoint,
+            onEndpointChange = { endpoint = it; prepared = null },
+            model = model,
+            onModelChange = { model = it; prepared = null },
+            credential = credential,
+            onCredentialChange = { credential = it },
+            credentialSaved = credentialSaved,
+            onSave = {
                 if (credential.isNotBlank()) {
                     scope.launch(Dispatchers.IO) {
                         runCatching {
@@ -135,11 +126,9 @@ fun AiReportScreen(
                     settingsStore.save(endpoint, model)
                     error = "Enter a credential first, or use the saved one."
                 }
-            })
-            if (credentialSaved) {
-                TextButton(onClick = { credentialVault.clear(); credentialSaved = false }) { Text("Forget saved credential") }
-            }
-        }
+            },
+            onForget = { credentialVault.clear(); credentialSaved = false },
+        )
         WarmButton("Prepare redacted request", ::prepareRequest)
         prepared?.let { request ->
             SectionLabel("Redaction summary")
