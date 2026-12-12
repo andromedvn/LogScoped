@@ -1,18 +1,18 @@
 {
-  "timestamp": "2026-12-12T06:13:43+08:00",
-  "scope": "Log Scoped P1/W1 Lock-on splash corrected to HAT canvas/system-splash transition",
-  "gradle": "BUILD SUCCESSFUL in 9m 28s (full gate) + BUILD SUCCESSFUL in 3m 47s (lint/assemble after unused-resource removal)",
+  "timestamp": "2026-12-12T12:15:00+08:00",
+  "scope": "HAT-width Log Scoped launcher foreground and monochrome optical scale 0.34",
+  "gradle": "BUILD SUCCESSFUL in 8m 22s",
   "tests": {
     "debug": {
-      "files": 28,
-      "testcases": 83,
+      "files": 29,
+      "testcases": 85,
       "failures": 0,
       "errors": 0,
       "skipped": 0
     },
     "release": {
-      "files": 28,
-      "testcases": 83,
+      "files": 29,
+      "testcases": 85,
       "failures": 0,
       "errors": 0,
       "skipped": 0
@@ -42,28 +42,23 @@
       ]
     }
   },
+  "launcherGeometry": {
+    "previousOpticalScale": 0.7,
+    "newOpticalScale": 0.34,
+    "hatReferenceEffectiveWidth": 38.64,
+    "logscopeScaledTickSpan": 38.76,
+    "splashUnchanged": true
+  },
   "apks": {
     "debug": {
       "path": "C:\\Users\\dvn\\LogScope\\app\\build\\outputs\\apk\\debug\\app-debug.apk",
       "bytes": 18609243,
-      "sha256": "873bdde57daf0764251b7c37620f85fb6a95490aab2238651b7400732660d755"
+      "sha256": "5c64f2e121b30b649cf62ce5babc00d061b9fd6146cc16f13e28dab1f3b855c3"
     },
     "release": {
       "path": "C:\\Users\\dvn\\LogScope\\app\\build\\outputs\\apk\\release\\app-release-unsigned.apk",
-      "bytes": 1445593,
-      "sha256": "1278c0fe1e8d84109b8a46f93d41bd5a2b33cf08ac68f4a7e564fbdc5bf48c36"
+      "bytes": 1445597,
+      "sha256": "8827318bff55bd76947dcaaf3543adad81d18ca62593a8d9f921a730a1e825e3"
     }
-  },
-  "geometry": {
-    "canvasDp": 124,
-    "displayScale": 1.6,
-    "contentScale": 0.4814189,
-    "finalContentWidthDp": 91.2,
-    "previousFinalContentWidthDp": 127.7
-  },
-  "systemSplash": "blank transparent 288dp icon, duration 0",
-  "notes": [
-    "Removed now-unused ic_logscope.xml after system splash switched to blank icon and notifications use alpha glyph.",
-    "VectorRaster warning is HAT-identical 288dp blank splash vector; ObsoleteSdkInt warnings are intentional v24/v26 qualifiers with minSdk 26."
-  ]
+  }
 }
