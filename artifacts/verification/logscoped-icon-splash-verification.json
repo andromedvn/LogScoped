@@ -1,7 +1,7 @@
 {
-  "timestamp": "2026-12-12T12:15:00+08:00",
-  "scope": "HAT-width Log Scoped launcher foreground and monochrome optical scale 0.34",
-  "gradle": "BUILD SUCCESSFUL in 8m 22s",
+  "timestamp": "2026-12-12T12:45:00+08:00",
+  "scope": "Owner-balanced Log Scoped launcher foreground and monochrome optical scale 0.52",
+  "gradle": "BUILD SUCCESSFUL in 8m 20s",
   "tests": {
     "debug": {
       "files": 29,
@@ -43,22 +43,22 @@
     }
   },
   "launcherGeometry": {
-    "previousOpticalScale": 0.7,
-    "newOpticalScale": 0.34,
-    "hatReferenceEffectiveWidth": 38.64,
-    "logscopeScaledTickSpan": 38.76,
+    "rejectedTooLargeScale": 0.7,
+    "rejectedTooSmallScale": 0.34,
+    "newOpticalScale": 0.52,
+    "scaledTickSpan": 59.28,
     "splashUnchanged": true
   },
   "apks": {
     "debug": {
       "path": "C:\\Users\\dvn\\LogScope\\app\\build\\outputs\\apk\\debug\\app-debug.apk",
       "bytes": 18609243,
-      "sha256": "5c64f2e121b30b649cf62ce5babc00d061b9fd6146cc16f13e28dab1f3b855c3"
+      "sha256": "52b58eff8808e2a32aff892ac5b6b3db5fbf4f3e7087d18c487c2952543a3db6"
     },
     "release": {
       "path": "C:\\Users\\dvn\\LogScope\\app\\build\\outputs\\apk\\release\\app-release-unsigned.apk",
       "bytes": 1445597,
-      "sha256": "8827318bff55bd76947dcaaf3543adad81d18ca62593a8d9f921a730a1e825e3"
+      "sha256": "5ec0b7f519e076dc286479ae1437ed742e19878a456f3236d99ad578e9f89568"
     }
   }
 }
