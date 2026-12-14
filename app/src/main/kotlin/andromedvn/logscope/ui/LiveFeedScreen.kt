@@ -3,10 +3,10 @@ package andromedvn.logscope.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import andromedvn.logscope.access.AccessBackend
 import andromedvn.logscope.apps.AppIdentity
@@ -99,50 +99,69 @@ fun LiveFeedScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {
-            Text(
-                "←",
+            Box(
                 modifier = Modifier
+                    .size(48.dp)
                     .clickable(onClick = onBack)
-                    .padding(8.dp)
                     .semantics { contentDescription = "Back to installed apps" },
-                style = MaterialTheme.typography.headlineMedium,
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("‹", style = MaterialTheme.typography.headlineLarge, color = LogScopeColors.Text)
+            }
             PackageIcon(app.packageName, app.label)
             Column(Modifier.weight(1f)) {
                 Text(app.label, style = MaterialTheme.typography.titleLarge)
                 Text("UID ${app.uid} · ${app.packageName}", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Faint)
             }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(LogScopeColors.Surface)
+                .border(1.dp, LogScopeColors.Border, RoundedCornerShape(12.dp))
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            StatusPill(
-                if (viewState.paused) "Paused" else "Live",
-                if (viewState.paused) LogScopeColors.Warning else LogScopeColors.Success,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                StatusPill(
+                    if (viewState.paused) "Paused" else "Live",
+                    if (viewState.paused) LogScopeColors.Warning else LogScopeColors.Success,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = { clipboard.setText(AnnotatedString(displayed.joinToString("\n") { it.entry.raw })) }) { Text("Copy") }
+                    TextButton(onClick = {
+                        if (viewState.paused) {
+                            val snapshot = repository.entriesFor(packageName)
+                            displayed = snapshot
+                            viewState = viewState.resume(snapshot.size)
+                        } else {
+                            viewState = viewState.pause()
+                        }
+                    }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(if (viewState.paused) "Resume" else "Pause")
+                    }
+                }
+            }
             Text(
-                if (viewState.paused) "${viewState.backlog} new lines · capture continues" else "${if (backend == AccessBackend.SHIZUKU) "Shizuku" else "ADB session"} · capture active",
-                modifier = Modifier.weight(1f),
+                if (viewState.paused) "${viewState.backlog} new lines · capture continues" else "Capture active",
                 style = MaterialTheme.typography.bodyMedium,
             )
-            TextButton(onClick = { clipboard.setText(AnnotatedString(displayed.joinToString("\n") { it.entry.raw })) }) { Text("Copy") }
-            TextButton(onClick = {
-                if (viewState.paused) {
-                    val snapshot = repository.entriesFor(packageName)
-                    displayed = snapshot
-                    viewState = viewState.resume(snapshot.size)
-                } else {
-                    viewState = viewState.pause()
-                }
-            }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(if (viewState.paused) "Resume" else "Pause")
-            }
+            Text(
+                if (backend == AccessBackend.SHIZUKU) "Shizuku · per-app log buffer" else "ADB session · log buffer",
+                style = MaterialTheme.typography.labelMedium,
+                color = LogScopeColors.Faint,
+            )
         }
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             FilterPill(levelLabel(filter), true) {
                 filter = when {
@@ -243,9 +262,10 @@ private fun LogRow(attributed: AttributedLogEntry, timeFormat: SimpleDateFormat)
     ) {
         Text(
             timeFormat.format(Date(entry.epochSeconds * 1_000)),
-            modifier = Modifier.width(60.dp),
+            modifier = Modifier.width(68.dp),
             style = MaterialTheme.typography.labelMedium,
             color = LogScopeColors.Faint,
+            maxLines = 1,
         )
         Box(
             modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
@@ -262,7 +282,7 @@ private fun LogRow(attributed: AttributedLogEntry, timeFormat: SimpleDateFormat)
         }
         Column(Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(entry.tag, style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Accent, fontWeight = FontWeight.Bold)
+                Text(entry.tag, style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Accent, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (attributed.shared) SmallBadge("Shared UID", LogScopeColors.Warning)
                 if (attributed.truncated) SmallBadge("Truncated", LogScopeColors.Warning)
             }
