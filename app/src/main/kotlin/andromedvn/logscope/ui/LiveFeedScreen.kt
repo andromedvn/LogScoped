@@ -99,15 +99,7 @@ fun LiveFeedScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clickable(onClick = onBack)
-                    .semantics { contentDescription = "Back to installed apps" },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("‹", style = MaterialTheme.typography.headlineLarge, color = LogScopeColors.Text)
-            }
+            BackIconButton(onBack, "Back to installed apps")
             PackageIcon(app.packageName, app.label)
             Column(Modifier.weight(1f)) {
                 Text(app.label, style = MaterialTheme.typography.titleLarge)

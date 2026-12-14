@@ -1,5 +1,6 @@
 package andromedvn.logscope.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import andromedvn.logscope.access.AccessBackend
 import andromedvn.logscope.ai.AndroidKeystoreCredentialVault
 import andromedvn.logscope.ai.AiSettingsStore
+import andromedvn.logscope.dev.DevSettingsPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -33,6 +35,7 @@ fun SettingsScreen(
     onIncludeDeviceInfoChange: (Boolean) -> Unit,
     onAccess: () -> Unit,
     onBack: () -> Unit,
+    onOpenDevSettings: () -> Unit,
     settingsStore: AiSettingsStore,
     credentialVault: AndroidKeystoreCredentialVault,
 ) {
@@ -42,6 +45,8 @@ fun SettingsScreen(
     var credential by remember { mutableStateOf("") }
     var credentialSaved by remember { mutableStateOf(credentialVault.hasCredential()) }
     var status by remember { mutableStateOf<String?>(null) }
+    var versionTaps by remember { mutableStateOf(0) }
+    var devUnlocked by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val accessSubtitle = if (backend == AccessBackend.SHIZUKU) {
         "Shizuku is active. Review access or use ADB fallback."
@@ -52,7 +57,7 @@ fun SettingsScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        TextButton(onClick = onBack) { Text("← Back to apps") }
+        BackButton(onBack, "Back to apps")
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
             Text("APP CONFIGURATION", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Accent)
             Text("Settings", style = MaterialTheme.typography.headlineMedium, color = LogScopeColors.Text)
@@ -109,12 +114,39 @@ fun SettingsScreen(
             status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = LogScopeColors.Muted) }
         }
         SettingsGroup("About") {
-            Text("Log Scoped 0.1.0", style = MaterialTheme.typography.bodyLarge, color = LogScopeColors.Text)
+            Text(
+                "Log Scoped 0.1.0",
+                style = MaterialTheme.typography.bodyLarge,
+                color = LogScopeColors.Text,
+                modifier = Modifier.clickable {
+                    versionTaps = DevSettingsPolicy.nextTapCount(versionTaps)
+                    if (DevSettingsPolicy.isUnlocked(versionTaps)) {
+                        devUnlocked = true
+                        versionTaps = 0
+                    }
+                },
+            )
+            if (DevSettingsPolicy.shouldShowProgress(versionTaps)) {
+                Text(
+                    "${DevSettingsPolicy.tapsRemaining(versionTaps)} more taps to open developer settings",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = LogScopeColors.Faint,
+                )
+            }
             Text(
                 "Local evidence console. Logs, incidents, and recordings stay on this phone until you export or explicitly send them.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = LogScopeColors.Muted,
             )
+        }
+        if (devUnlocked) {
+            SettingsGroup("Developer") {
+                SettingsActionItem(
+                    "Open developer settings",
+                    "Hidden diagnostics and the access-screen simulator.",
+                    onOpenDevSettings,
+                )
+            }
         }
     }
 }

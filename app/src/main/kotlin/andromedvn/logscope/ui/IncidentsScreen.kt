@@ -116,7 +116,7 @@ fun IncidentDetailScreen(
     var confirmDelete by remember { mutableStateOf(false) }
     val timeFormat = remember { SimpleDateFormat("MMM d · HH:mm:ss", Locale.US) }
     Column(Modifier.fillMaxSize().background(LogScopeColors.Background).verticalScroll(rememberScrollState()).padding(16.dp)) {
-        TextButton(onClick = onBack) { Text("← Back to incidents") }
+        BackButton(onBack, "Back to incidents")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallBadge(group.type.name, LogScopeColors.Danger)
             SmallBadge("${group.occurrenceCount} OCCURRENCES", LogScopeColors.AccentStrong)

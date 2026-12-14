@@ -99,7 +99,7 @@ fun AiReportScreen(
     }
 
     Column(Modifier.fillMaxSize().background(LogScopeColors.Background).verticalScroll(rememberScrollState()).padding(16.dp)) {
-        TextButton(onClick = onBack) { Text("← Back to incident") }
+        BackButton(onBack, "Back to incident")
         Text("AI incident report", style = MaterialTheme.typography.headlineMedium)
         Text(group.title, color = LogScopeColors.Muted)
         Text(group.packages.joinToString(), style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Faint)

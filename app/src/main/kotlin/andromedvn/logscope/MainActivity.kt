@@ -35,13 +35,15 @@ import andromedvn.logscope.ui.IncidentDetailScreen
 import andromedvn.logscope.ui.IncidentsScreen
 import andromedvn.logscope.ui.FinalMixAccessErrorScreen
 import andromedvn.logscope.ui.FinalMixAdbHelpScreen
+import andromedvn.logscope.ui.SimulatedAccessScreen
+import andromedvn.logscope.ui.DevSettingsScreen
 import andromedvn.logscope.ui.InstalledAppsScreen
 import andromedvn.logscope.ui.LiveFeedScreen
 import andromedvn.logscope.ui.LogScopeTheme
 import andromedvn.logscope.ui.LogScopedSplashScreen
 import rikka.shizuku.Shizuku
 
-private enum class RootScreen { APPS, FEED, RECORDINGS, INCIDENTS, INCIDENT_DETAIL, AI_REPORT, SETTINGS, ACCESS, ADB_HELP }
+private enum class RootScreen { APPS, FEED, RECORDINGS, INCIDENTS, INCIDENT_DETAIL, AI_REPORT, SETTINGS, ACCESS, ADB_HELP, DEV_SETTINGS, SIMULATED_ACCESS }
 
 class MainActivity : ComponentActivity() {
     private val screen = mutableStateOf(RootScreen.APPS)
@@ -87,6 +89,8 @@ class MainActivity : ComponentActivity() {
                     RootScreen.AI_REPORT -> screen.value = RootScreen.INCIDENT_DETAIL
                     RootScreen.INCIDENTS, RootScreen.RECORDINGS, RootScreen.SETTINGS -> screen.value = RootScreen.APPS
                     RootScreen.ADB_HELP -> screen.value = RootScreen.ACCESS
+                    RootScreen.DEV_SETTINGS -> screen.value = RootScreen.SETTINGS
+                    RootScreen.SIMULATED_ACCESS -> screen.value = RootScreen.DEV_SETTINGS
                     else -> finish()
                 }
             }
@@ -167,8 +171,16 @@ class MainActivity : ComponentActivity() {
                         onIncludeDeviceInfoChange = ::updateIncludeDeviceInfo,
                         onAccess = { screen.value = if (backend.value == AccessBackend.ADB) RootScreen.ADB_HELP else RootScreen.ACCESS },
                         onBack = { screen.value = RootScreen.APPS },
+                        onOpenDevSettings = { screen.value = RootScreen.DEV_SETTINGS },
                         settingsStore = (application as LogScopeApp).aiSettingsStore,
                         credentialVault = (application as LogScopeApp).aiCredentialVault,
+                    )
+                    RootScreen.DEV_SETTINGS -> DevSettingsScreen(
+                        onSimulateAccess = { screen.value = RootScreen.SIMULATED_ACCESS },
+                        onBack = { screen.value = RootScreen.SETTINGS },
+                    )
+                    RootScreen.SIMULATED_ACCESS -> SimulatedAccessScreen(
+                        onBack = { screen.value = RootScreen.DEV_SETTINGS },
                     )
                     RootScreen.ACCESS -> FinalMixAccessErrorScreen(
                         shizukuAvailable = shizuku.isAvailable(),
