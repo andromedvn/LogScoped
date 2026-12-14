@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -20,7 +21,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,11 +36,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import andromedvn.logscope.access.AccessBackend
 import andromedvn.logscope.apps.AppIdentity
 import andromedvn.logscope.logs.AttributedLogEntry
+import andromedvn.logscope.logs.FeedFilterPolicy
 import andromedvn.logscope.logs.FeedViewState
 import andromedvn.logscope.logs.LiveLogRepository
 import andromedvn.logscope.logs.LogEntry
@@ -70,7 +73,7 @@ fun LiveFeedScreen(
     var displayed by remember(packageName) { mutableStateOf(emptyList<AttributedLogEntry>()) }
     var viewState by remember(packageName) { mutableStateOf(FeedViewState()) }
     var activeRecording by remember(packageName) { mutableStateOf(recordingController.activeRecording()) }
-    var showTagDialog by remember(packageName) { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
     val listState = rememberLazyListState()
     val timeFormat = remember { SimpleDateFormat("HH:mm:ss", Locale.US) }
 
@@ -104,20 +107,14 @@ fun LiveFeedScreen(
                     .semantics { contentDescription = "Back to installed apps" },
                 style = MaterialTheme.typography.headlineMedium,
             )
-            AppMonogram(app.label)
+            PackageIcon(app.packageName, app.label)
             Column(Modifier.weight(1f)) {
                 Text(app.label, style = MaterialTheme.typography.titleLarge)
                 Text("UID ${app.uid} · ${app.packageName}", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Faint)
             }
         }
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .clip(RoundedCornerShape(13.dp))
-                .background(LogScopeColors.Surface)
-                .border(1.dp, LogScopeColors.Border, RoundedCornerShape(13.dp))
-                .padding(10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -125,17 +122,12 @@ fun LiveFeedScreen(
                 if (viewState.paused) "Paused" else "Live",
                 if (viewState.paused) LogScopeColors.Warning else LogScopeColors.Success,
             )
-            Column(Modifier.weight(1f)) {
-                Text(
-                    if (viewState.paused) "${viewState.backlog} new lines in backlog" else "Capture active",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    if (backend == AccessBackend.SHIZUKU) "Shizuku · capture continues while paused" else "ADB session · capture continues while paused",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = LogScopeColors.Faint,
-                )
-            }
+            Text(
+                if (viewState.paused) "${viewState.backlog} new lines · capture continues" else "${if (backend == AccessBackend.SHIZUKU) "Shizuku" else "ADB session"} · capture active",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            TextButton(onClick = { clipboard.setText(AnnotatedString(displayed.joinToString("\n") { it.entry.raw })) }) { Text("Copy") }
             TextButton(onClick = {
                 if (viewState.paused) {
                     val snapshot = repository.entriesFor(packageName)
@@ -144,7 +136,7 @@ fun LiveFeedScreen(
                 } else {
                     viewState = viewState.pause()
                 }
-            }, modifier = Modifier.heightIn(min = 44.dp)) {
+            }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(if (viewState.paused) "Resume" else "Pause")
             }
         }
@@ -160,7 +152,9 @@ fun LiveFeedScreen(
                     else -> filter.copy(minimumLevel = LogLevel.VERBOSE, exactLevels = setOf(LogLevel.ERROR))
                 }
             }
-            FilterPill(if (filter.tag == null) "Tag · All" else "Tag · ${filter.tag}", filter.tag != null) { showTagDialog = true }
+            FilterPill(if (filter.tag == null) "Tag · All" else "Tag · ${filter.tag}", filter.tag != null) {
+                filter = FeedFilterPolicy.cycleTag(filter)
+            }
             FilterPill(timeLabel(timeMode), timeMode != TimeMode.LIVE) {
                 val newMode = when (timeMode) {
                     TimeMode.LIVE -> TimeMode.LAST_15_MIN
@@ -223,40 +217,20 @@ fun LiveFeedScreen(
         )
     }
 
-    if (showTagDialog) {
-        var tagInput by remember { mutableStateOf(filter.tag.orEmpty()) }
-        AlertDialog(
-            onDismissRequest = { showTagDialog = false },
-            title = { Text("Filter by exact tag") },
-            text = { WarmSearchField(tagInput, { tagInput = it }, "AndroidRuntime") },
-            confirmButton = {
-                TextButton(onClick = {
-                    filter = filter.copy(tag = tagInput.trim().ifBlank { null })
-                    showTagDialog = false
-                }) { Text("Apply") }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    filter = filter.copy(tag = null)
-                    showTagDialog = false
-                }) { Text("Clear tag") }
-            },
-        )
-    }
 }
 
 @Composable
 private fun FilterPill(text: String, active: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .heightIn(min = 44.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(50))
             .background(if (active) LogScopeColors.SurfaceStrong else LogScopeColors.Surface)
             .border(1.dp, if (active) LogScopeColors.Accent else LogScopeColors.Border, RoundedCornerShape(50))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 9.dp, vertical = 8.dp),
     ) {
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = if (active) LogScopeColors.AccentStrong else LogScopeColors.Muted)
+        Text(text, style = MaterialTheme.typography.labelMedium, color = if (active) LogScopeColors.AccentStrong else LogScopeColors.Muted, maxLines = 1)
     }
 }
 
@@ -273,13 +247,19 @@ private fun LogRow(attributed: AttributedLogEntry, timeFormat: SimpleDateFormat)
             style = MaterialTheme.typography.labelMedium,
             color = LogScopeColors.Faint,
         )
-        Text(
-            entry.level.letter,
-            modifier = Modifier.width(18.dp).semantics { contentDescription = levelName(entry.level) },
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = levelColor(entry.level),
-        )
+        Box(
+            modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
+                .background(levelColor(entry.level).copy(alpha = 0.12f))
+                .semantics { contentDescription = levelName(entry.level) },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                entry.level.letter,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = levelColor(entry.level),
+            )
+        }
         Column(Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(entry.tag, style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Accent, fontWeight = FontWeight.Bold)

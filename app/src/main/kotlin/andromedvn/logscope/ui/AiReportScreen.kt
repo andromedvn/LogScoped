@@ -102,6 +102,7 @@ fun AiReportScreen(
         TextButton(onClick = onBack) { Text("← Back to incident") }
         Text("AI incident report", style = MaterialTheme.typography.headlineMedium)
         Text(group.title, color = LogScopeColors.Muted)
+        Text(group.packages.joinToString(), style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Faint)
         Text("Offline by default. Preparing a request never sends it.", color = LogScopeColors.Muted)
         AiConnectionFields(
             endpoint = endpoint,
@@ -138,7 +139,7 @@ fun AiReportScreen(
                 color = LogScopeColors.Muted,
             )
             SectionLabel("Exact redacted excerpt")
-            SelectionContainer { Text(request.excerpt, style = MaterialTheme.typography.labelMedium) }
+            EvidenceCard(request.excerpt)
             SectionLabel("Exact JSON body (no credential)")
             SelectionContainer { Text(request.body, style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Muted) }
             WarmButton(

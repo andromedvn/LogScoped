@@ -33,8 +33,8 @@ import android.net.Uri
 import android.widget.Toast
 import andromedvn.logscope.ui.IncidentDetailScreen
 import andromedvn.logscope.ui.IncidentsScreen
-import andromedvn.logscope.ui.AccessErrorScreen
-import andromedvn.logscope.ui.AdbHelpScreen
+import andromedvn.logscope.ui.FinalMixAccessErrorScreen
+import andromedvn.logscope.ui.FinalMixAdbHelpScreen
 import andromedvn.logscope.ui.InstalledAppsScreen
 import andromedvn.logscope.ui.LiveFeedScreen
 import andromedvn.logscope.ui.LogScopeTheme
@@ -132,10 +132,12 @@ class MainActivity : ComponentActivity() {
                         onStopRecording = ::stopRecording,
                         onDelete = { recording -> deleteRecording(recording.id) },
                         onBack = { screen.value = RootScreen.APPS },
+                        onIncidents = { screen.value = RootScreen.INCIDENTS },
                     )
                     RootScreen.INCIDENTS -> IncidentsScreen(
                         storage = (application as LogScopeApp).incidentStorage,
                         onApps = { screen.value = RootScreen.APPS },
+                        onRecordings = { screen.value = RootScreen.RECORDINGS },
                         onIncident = ::openIncident,
                         onDeleteAll = ::deleteAllHistory,
                     )
@@ -168,20 +170,20 @@ class MainActivity : ComponentActivity() {
                         settingsStore = (application as LogScopeApp).aiSettingsStore,
                         credentialVault = (application as LogScopeApp).aiCredentialVault,
                     )
-                    RootScreen.ACCESS -> AccessErrorScreen(
+                    RootScreen.ACCESS -> FinalMixAccessErrorScreen(
                         shizukuAvailable = shizuku.isAvailable(),
                         permissionGranted = shizuku.hasPermission(),
-                        onRequest = ::requestShizuku,
-                        onRetry = {
-                            if (startCapture(AccessBackend.SHIZUKU)) screen.value = RootScreen.APPS
-                        },
-                        onAdb = {
+                        onRequestPermission = ::requestShizuku,
+                        onUseAdb = {
                             backend.value = AccessBackend.ADB
                             if (startCapture(AccessBackend.ADB)) screen.value = RootScreen.APPS
                             else screen.value = RootScreen.ADB_HELP
                         },
+                        onBack = {
+                            if (shizuku.hasPermission()) screen.value = RootScreen.APPS else finish()
+                        },
                     )
-                    RootScreen.ADB_HELP -> AdbHelpScreen(
+                    RootScreen.ADB_HELP -> FinalMixAdbHelpScreen(
                         hasPermission = hasReadLogs(),
                         onCheck = {
                             if (startCapture(AccessBackend.ADB)) screen.value = RootScreen.APPS

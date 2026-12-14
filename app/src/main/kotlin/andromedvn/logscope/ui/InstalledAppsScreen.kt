@@ -43,44 +43,31 @@ fun InstalledAppsScreen(
     var query by remember { mutableStateOf("") }
     val visibleApps = filterInstalledApps(apps, query)
     Column(Modifier.fillMaxSize().background(LogScopeColors.Background)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text("Log Scoped", style = MaterialTheme.typography.titleLarge)
-                StatusPill(
-                    text = if (backend == AccessBackend.SHIZUKU) "Shizuku" else "ADB session",
-                    color = LogScopeColors.Success,
-                    modifier = Modifier.clickable(onClick = onAccess),
-                )
-            }
-            IconButton(onClick = onSettings) {
-                Icon(Icons.Default.Settings, contentDescription = "Settings")
-            }
-        }
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            Text("Installed apps", style = MaterialTheme.typography.headlineMedium)
-            Text(
-                "Choose an app to inspect its isolated log feed.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = LogScopeColors.Muted,
-                modifier = Modifier.padding(top = 5.dp, bottom = 13.dp),
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            RootHeader(
+                title = "Installed apps",
+                subtitle = "${apps.size} apps mapped by UID",
+                brandAccessory = {
+                    StatusPill(
+                        text = if (backend == AccessBackend.SHIZUKU) "Shizuku" else "ADB session",
+                        color = LogScopeColors.Success,
+                        modifier = Modifier.clickable(onClick = onAccess),
+                    )
+                },
+                trailing = {
+                    IconButton(onClick = onSettings) {
+                        Icon(Icons.Default.Settings, contentDescription = "Settings")
+                    }
+                },
             )
-            TextButton(onClick = onRecordings) { Text("Recordings") }
             WarmSearchField(query, { query = it }, "Search name or package")
-            SectionLabel("${visibleApps.size} apps · current user")
         }
         if (visibleApps.isEmpty()) {
-            Text(
-                if (apps.isEmpty()) "No installed apps found." else "No apps match this search.",
-                modifier = Modifier.padding(24.dp),
-                color = LogScopeColors.Muted,
-            )
+            if (apps.isEmpty()) {
+                EmptyState("No installed apps found", "Refresh the installed package list and try again.")
+            } else {
+                EmptyState("No apps match this search", "Try another name or package, or clear the search.", "Clear search") { query = "" }
+            }
         } else {
             LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                 items(visibleApps, key = AppIdentity::packageName) { app ->
@@ -92,7 +79,7 @@ fun InstalledAppsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        AppMonogram(app.label)
+                        PackageIcon(app.packageName, app.label)
                         Column(Modifier.weight(1f)) {
                             Text(app.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             Text(
@@ -106,6 +93,6 @@ fun InstalledAppsScreen(
                 }
             }
         }
-        LogScopeBottomNav("apps", onApps = {}, onIncidents = onIncidents)
+        FinalMixBottomNav("apps", onApps = {}, onIncidents = onIncidents, onRecordings = onRecordings)
     }
 }

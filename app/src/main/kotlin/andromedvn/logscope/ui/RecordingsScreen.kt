@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,6 +48,7 @@ fun RecordingsScreen(
     onStopRecording: () -> Unit,
     onDelete: (RecordingInfo) -> Unit,
     onBack: () -> Unit,
+    onIncidents: () -> Unit,
 ) {
     var recordings by remember { mutableStateOf(emptyList<RecordingInfo>()) }
     LaunchedEffect(Unit) {
@@ -57,13 +57,21 @@ fun RecordingsScreen(
             delay(1_000)
         }
     }
-    Column(Modifier.fillMaxSize().background(LogScopeColors.Background).navigationBarsPadding().padding(16.dp)) {
-        TextButton(onClick = onBack) { Text("← Back to apps") }
-        Text("Recordings", style = MaterialTheme.typography.headlineMedium)
-        Text("Bounded sessions and interrupted evidence saved on this phone.", color = LogScopeColors.Muted)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(includeDeviceInfo, onIncludeDeviceInfoChange)
-            Text("Include device info in ZIP exports", color = LogScopeColors.Muted)
+    Column(Modifier.fillMaxSize().background(LogScopeColors.Background).navigationBarsPadding()) {
+        Column(Modifier.padding(16.dp)) {
+            RootHeader("Recordings", "Bounded sessions kept on this phone")
+            val latest = recordings.firstOrNull()
+            LedgerCard(listOf(
+                "Active" to (if (recordings.any { it.state == andromedvn.logscope.recordings.RecordingState.RECORDING }) "Recording" else "None"),
+                "Latest" to (latest?.packageName ?: "None"),
+                "Sessions" to recordings.size.toString(),
+            ))
+            SettingsToggleItem(
+                title = "Include device info in ZIP exports",
+                subtitle = "Add Android version, device model, and Log Scoped version to ZIP exports.",
+                checked = includeDeviceInfo,
+                onCheckedChange = onIncludeDeviceInfoChange,
+            )
         }
         if (recordings.isEmpty()) {
             Column(Modifier.weight(1f).padding(28.dp), verticalArrangement = Arrangement.Center) {
@@ -73,9 +81,14 @@ fun RecordingsScreen(
         } else {
             LazyColumn(Modifier.weight(1f)) {
                 items(recordings, key = RecordingInfo::id) { recording ->
-                    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                        Text(recording.packageName, style = MaterialTheme.typography.titleMedium)
-                        Text("${recording.state} · ${recording.reason}", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Faint)
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            PackageIcon(recording.packageName, recording.packageName)
+                            Column(Modifier.weight(1f)) {
+                                Text(recording.packageName, style = MaterialTheme.typography.titleMedium)
+                                Text("${recording.state} · ${recording.reason}", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Faint)
+                            }
+                        }
                         Text("${recording.lineCount} lines · ${recording.byteCount / 1024} KiB", color = LogScopeColors.Muted)
                         if (recording.state == andromedvn.logscope.recordings.RecordingState.RECORDING) {
                             Text("Still capturing. Stop and save to enable exports.", color = LogScopeColors.Warning)
@@ -94,5 +107,6 @@ fun RecordingsScreen(
                 }
             }
         }
+        FinalMixBottomNav("recordings", onApps = onBack, onIncidents = onIncidents, onRecordings = {})
     }
 }

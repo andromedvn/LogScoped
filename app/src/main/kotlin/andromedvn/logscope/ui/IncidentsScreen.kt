@@ -11,10 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,7 +37,13 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun IncidentsScreen(storage: IncidentStorage, onApps: () -> Unit, onIncident: (IncidentGroup) -> Unit, onDeleteAll: () -> Unit) {
+fun IncidentsScreen(
+    storage: IncidentStorage,
+    onApps: () -> Unit,
+    onRecordings: () -> Unit,
+    onIncident: (IncidentGroup) -> Unit,
+    onDeleteAll: () -> Unit,
+) {
     var groups by remember { mutableStateOf(emptyList<IncidentGroup>()) }
     var confirmDeleteAll by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -50,9 +54,15 @@ fun IncidentsScreen(storage: IncidentStorage, onApps: () -> Unit, onIncident: (I
     }
     Column(Modifier.fillMaxSize().background(LogScopeColors.Background)) {
         Column(Modifier.padding(16.dp)) {
-            Text("Incident history", style = MaterialTheme.typography.headlineMedium)
-            Text("Deterministic crash and ANR groups saved on this phone.", color = LogScopeColors.Muted)
-            if (groups.isNotEmpty()) TextButton(onClick = { confirmDeleteAll = true }) { Text("Delete all history", color = LogScopeColors.Danger) }
+            RootHeader(
+                title = "Incidents",
+                subtitle = "Deterministic crashes & ANRs saved on this phone",
+                trailing = {
+                    if (groups.isNotEmpty()) {
+                        TextButton(onClick = { confirmDeleteAll = true }) { Text("Delete all", color = LogScopeColors.Danger) }
+                    }
+                },
+            )
         }
         if (groups.isEmpty()) {
             Column(Modifier.weight(1f).padding(28.dp), verticalArrangement = Arrangement.Center) {
@@ -68,9 +78,9 @@ fun IncidentsScreen(storage: IncidentStorage, onApps: () -> Unit, onIncident: (I
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(group.title, style = MaterialTheme.typography.titleMedium)
-                            Text(group.packages.joinToString(), style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Faint)
-                            Text(group.signature, style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Muted)
+                            Text(group.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text(group.packages.joinToString(), style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Faint, maxLines = 1)
+                            Text(group.signature, style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Muted, maxLines = 1)
                         }
                         Column {
                             SmallBadge(group.type.name, if (group.type == IncidentType.ANR) LogScopeColors.Warning else LogScopeColors.Danger)
@@ -80,7 +90,7 @@ fun IncidentsScreen(storage: IncidentStorage, onApps: () -> Unit, onIncident: (I
                 }
             }
         }
-        LogScopeBottomNav("incidents", onApps = onApps, onIncidents = {})
+        FinalMixBottomNav("incidents", onApps = onApps, onIncidents = {}, onRecordings = onRecordings)
     }
     if (confirmDeleteAll) {
         AlertDialog(
@@ -114,22 +124,30 @@ fun IncidentDetailScreen(
         Text(group.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 10.dp))
         Text(group.packages.joinToString(), style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Muted)
         SectionLabel("Recurrence")
-        Text("First seen  ${timeFormat.format(Date(group.firstSeen * 1_000))}")
-        Text("Last seen  ${timeFormat.format(Date(group.lastSeen * 1_000))}")
+        LedgerCard(listOf(
+            "First seen" to timeFormat.format(Date(group.firstSeen * 1_000)),
+            "Last seen" to timeFormat.format(Date(group.lastSeen * 1_000)),
+            "Occurrences" to group.occurrenceCount.toString(),
+        ))
         SectionLabel("Normalized signature")
-        SelectionContainer { Text(group.signature, style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Muted) }
+        EvidenceCard(group.signature, muted = true)
         SectionLabel("Latest excerpt")
-        SelectionContainer { Text(group.latestExcerpt, style = MaterialTheme.typography.labelMedium) }
+        EvidenceCard(group.latestExcerpt)
         SectionLabel("Offline summary")
         Text(OfflineIncidentSummary.summarize(group), color = LogScopeColors.Muted)
         VerticalSpace(16)
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Checkbox(includeDeviceInfo, onIncludeDeviceInfoChange)
-            Text("Include device info", color = LogScopeColors.Muted)
-        }
-        WarmOutlinedButton("AI incident report", onAiReport)
+        SectionLabel("AI & export")
+        SettingsToggleItem(
+            title = "Include device info in ZIP exports",
+            subtitle = "Add Android version, device model, and Log Scoped version to ZIP exports.",
+            checked = includeDeviceInfo,
+            onCheckedChange = onIncludeDeviceInfoChange,
+        )
+        WarmButton("AI incident report", onAiReport)
         WarmOutlinedButton("Export incident", onExport)
-        WarmOutlinedButton("Delete incident group", { confirmDelete = true })
+        TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Delete incident group", color = LogScopeColors.Danger)
+        }
     }
     if (confirmDelete) {
         AlertDialog(
