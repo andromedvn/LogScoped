@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -34,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -77,7 +79,7 @@ fun AppMonogram(label: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun WarmButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun WarmButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, leadingDot: Boolean = false) {
     Button(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -87,18 +89,33 @@ fun WarmButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
             containerColor = LogScopeColors.Accent,
             contentColor = LogScopeColors.OnAccent,
         ),
-    ) { Text(text, fontWeight = FontWeight.Bold) }
+    ) {
+        if (leadingDot) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(LogScopeColors.OnAccent))
+                Text(text, fontWeight = FontWeight.Bold)
+            }
+        } else {
+            Text(text, fontWeight = FontWeight.Bold)
+        }
+    }
 }
 
 @Composable
-fun WarmOutlinedButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun WarmOutlinedButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, leadingIcon: ImageVector? = null) {
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = LogScopeColors.Text),
         border = BorderStroke(1.dp, LogScopeColors.Border),
-    ) { Text(text, fontWeight = FontWeight.SemiBold) }
+    ) {
+        if (leadingIcon != null) {
+            Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(text, fontWeight = FontWeight.SemiBold)
+    }
 }
 
 @Composable

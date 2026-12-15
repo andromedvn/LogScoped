@@ -1,6 +1,15 @@
 package andromedvn.logscope.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -74,15 +83,38 @@ fun IncidentsScreen(
             LazyColumn(Modifier.weight(1f)) {
                 items(groups, key = IncidentGroup::signature) { group ->
                     Row(
-                        modifier = Modifier.fillMaxWidth().clickable { onIncident(group) }.padding(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .padding(bottom = 11.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .border(1.dp, LogScopeColors.Border, RoundedCornerShape(16.dp))
+                            .clickable { onIncident(group) }
+                            .padding(14.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(13.dp))
+                                .border(1.dp, LogScopeColors.Border, RoundedCornerShape(13.dp))
+                                .background(LogScopeColors.SurfaceStrong),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Outlined.BugReport,
+                                contentDescription = null,
+                                tint = LogScopeColors.AccentStrong,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
                         Column(Modifier.weight(1f)) {
                             Text(group.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             Text(group.packages.joinToString(), style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Faint, maxLines = 1)
                             Text(group.signature, style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Muted, maxLines = 1)
                         }
-                        Column {
+                        Column(horizontalAlignment = Alignment.End) {
                             SmallBadge(group.type.name, if (group.type == IncidentType.ANR) LogScopeColors.Warning else LogScopeColors.Danger)
                             Text("×${group.occurrenceCount}", style = MaterialTheme.typography.titleMedium, color = LogScopeColors.AccentStrong)
                         }

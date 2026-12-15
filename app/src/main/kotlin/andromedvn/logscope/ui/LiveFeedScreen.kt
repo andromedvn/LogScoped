@@ -20,6 +20,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -215,9 +219,9 @@ fun LiveFeedScreen(
         }
         Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (activeRecording == null) {
-                WarmButton("Start recording", { onStartRecording(filter) }, modifier = Modifier.weight(1f))
+                WarmButton("Start recording", { onStartRecording(filter) }, modifier = Modifier.weight(1f), leadingDot = true)
             } else {
-                WarmOutlinedButton("Stop & save · ${activeRecording!!.byteCount / 1024} KiB", onStopRecording, modifier = Modifier.weight(1f))
+                WarmOutlinedButton("Stop & save · ${activeRecording!!.byteCount / 1024} KiB", onStopRecording, modifier = Modifier.weight(1f), leadingIcon = Icons.Outlined.Download)
             }
         }
         Text(
@@ -236,50 +240,56 @@ private fun FilterPill(text: String, active: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(50))
-            .background(if (active) LogScopeColors.SurfaceStrong else LogScopeColors.Surface)
-            .border(1.dp, if (active) LogScopeColors.Accent else LogScopeColors.Border, RoundedCornerShape(50))
+            .background(LogScopeColors.Surface)
+            .border(1.dp, if (active) LogScopeColors.Accent else LogScopeColors.Accent.copy(alpha = 0.65f), RoundedCornerShape(50))
             .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 8.dp),
+            .padding(horizontal = 13.dp, vertical = 8.dp),
     ) {
-        Text(text, style = MaterialTheme.typography.labelMedium, color = if (active) LogScopeColors.AccentStrong else LogScopeColors.Muted, maxLines = 1)
+        Text(text, style = MaterialTheme.typography.labelMedium, color = LogScopeColors.AccentStrong, maxLines = 1)
     }
 }
 
 @Composable
 private fun LogRow(attributed: AttributedLogEntry, timeFormat: SimpleDateFormat) {
     val entry = attributed.entry
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(
-            timeFormat.format(Date(entry.epochSeconds * 1_000)),
-            modifier = Modifier.width(68.dp),
-            style = MaterialTheme.typography.labelMedium,
-            color = LogScopeColors.Faint,
-            maxLines = 1,
-        )
-        Box(
-            modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
-                .background(levelColor(entry.level).copy(alpha = 0.12f))
-                .semantics { contentDescription = levelName(entry.level) },
-            contentAlignment = Alignment.Center,
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                entry.level.letter,
+                timeFormat.format(Date(entry.epochSeconds * 1_000)),
+                modifier = Modifier.width(68.dp),
                 style = MaterialTheme.typography.labelMedium,
+                fontFamily = FontFamily.Monospace,
+                color = LogScopeColors.Faint,
+                maxLines = 1,
+            )
+            Text(
+                entry.level.letter,
+                modifier = Modifier
+                    .width(16.dp)
+                    .semantics { contentDescription = levelName(entry.level) },
+                style = MaterialTheme.typography.labelMedium,
+                fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
                 color = levelColor(entry.level),
+                maxLines = 1,
             )
-        }
-        Column(Modifier.weight(1f)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(entry.tag, style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Accent, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (attributed.shared) SmallBadge("Shared UID", LogScopeColors.Warning)
-                if (attributed.truncated) SmallBadge("Truncated", LogScopeColors.Warning)
+            Column(Modifier.weight(1f)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(entry.tag, style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Accent, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (attributed.shared) SmallBadge("Shared UID", LogScopeColors.Warning)
+                    if (attributed.truncated) SmallBadge("Truncated", LogScopeColors.Warning)
+                }
+                Text(entry.message, style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Text)
             }
-            Text(entry.message, style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Text)
         }
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 10.dp),
+            thickness = 0.5.dp,
+            color = LogScopeColors.Border.copy(alpha = 0.35f),
+        )
     }
 }
 
