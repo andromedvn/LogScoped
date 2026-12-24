@@ -91,6 +91,11 @@ jobs:
           next_release = section.find("\n## [", len(marker))
           if next_release >= 0:
               section = section[:next_release]
+          # The release page says what is inside; Keep a Changelog category
+          # labels (Added / Changed / Fixed) do not belong there.
+          section = "\n".join(
+              line for line in section.split("\n") if not line.startswith("### ")
+          )
           section += (
               "\n\n## Install\n"
               "Install the APK. Updating over an existing install keeps your data.\n"

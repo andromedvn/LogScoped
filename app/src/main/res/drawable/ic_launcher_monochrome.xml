@@ -4,10 +4,10 @@
     android:height="124dp"
     android:viewportWidth="124"
     android:viewportHeight="124">
-    <!-- Match the color foreground's owner-balanced optical scale. -->
+    <!-- Match the color foreground's optical scale. -->
     <group
-        android:scaleX="0.52"
-        android:scaleY="0.52"
+        android:scaleX="0.35"
+        android:scaleY="0.35"
         android:pivotX="62"
         android:pivotY="62">
         <path
