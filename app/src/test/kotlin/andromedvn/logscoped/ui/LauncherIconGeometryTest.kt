@@ -7,15 +7,16 @@ import kotlin.test.assertTrue
 
 class LauncherIconGeometryTest {
     @Test
-    fun `launcher foreground uses balanced midpoint after owner feedback`() {
-        // Owner rejected 0.70 as too large and 0.34 as too small. Use their midpoint: 0.52.
+    fun `launcher foreground matches readme composition scale`() {
+        // The adaptive icon layer shows about 67% of the 108dp canvas. 0.52 x 0.67 = 0.35,
+        // which makes the on-device mark fill the same share of its tile as the README icon.
         val xml = File("src/main/res/drawable-v24/ic_launcher_foreground.xml").readText()
         val scaleX = Regex("android:scaleX=\"([0-9.]+)\"").find(xml)?.groupValues?.get(1)?.toFloat()
         val scaleY = Regex("android:scaleY=\"([0-9.]+)\"").find(xml)?.groupValues?.get(1)?.toFloat()
-        assertEquals(0.52f, scaleX)
-        assertEquals(0.52f, scaleY)
+        assertEquals(0.35f, scaleX)
+        assertEquals(0.35f, scaleY)
         val scaledSpan = (119f - 5f) * scaleX!!
-        assertTrue(scaledSpan > 59f && scaledSpan < 60f, "Expected balanced 59.28-unit span, got $scaledSpan")
+        assertTrue(scaledSpan > 39f && scaledSpan < 41f, "Expected 39.9-unit span at 0.35, got $scaledSpan")
     }
 
     @Test
@@ -23,7 +24,7 @@ class LauncherIconGeometryTest {
         val xml = File("src/main/res/drawable/ic_launcher_monochrome.xml").readText()
         val scaleX = Regex("android:scaleX=\"([0-9.]+)\"").find(xml)?.groupValues?.get(1)?.toFloat()
         val scaleY = Regex("android:scaleY=\"([0-9.]+)\"").find(xml)?.groupValues?.get(1)?.toFloat()
-        assertEquals(0.52f, scaleX)
-        assertEquals(0.52f, scaleY)
+        assertEquals(0.35f, scaleX)
+        assertEquals(0.35f, scaleY)
     }
 }
