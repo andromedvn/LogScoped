@@ -27,11 +27,9 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      # A tag must never publish ahead of CI. These gates live in the release job
-      # so a failure stops publication.
-      - name: Run unit tests
-        run: ./gradlew :app:testDebugUnitTest :app:testReleaseUnitTest --max-workers=2
-
+      # The signing key must be restored before any Gradle invocation whose
+      # task names contain "Release" (testReleaseUnitTest does): the build
+      # script's fail-closed guard rejects release tasks without key.properties.
       - name: Restore signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -40,12 +38,17 @@ jobs:
           KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 --decode > logscoped-release.jks
-          cat > key.properties <<EOF
-          storeFile=logscoped-release.jks
-          storePassword=$KEYSTORE_PASSWORD
-          keyAlias=$KEY_ALIAS
-          keyPassword=$KEY_PASSWORD
-          EOF
+          {
+            echo "storeFile=logscoped-release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > key.properties
+
+      # A tag must never publish ahead of CI. These gates live in the release job
+      # so a failure stops publication.
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest :app:testReleaseUnitTest --max-workers=2
 
       - name: Build signed release APK
         run: ./gradlew :app:assembleRelease --max-workers=2
