@@ -1,27 +1,27 @@
-<p align="center">
-  <img src="docs/icon.png" width="96" alt="Log Scoped icon">
-</p>
+<div align="center">
 
-<h1 align="center">Log Scoped</h1>
+<br/>
 
-<p align="center"><em>Per-app Android logs on this phone. Locally. Privately. Offline.</em></p>
+<img src="fastlane/metadata/android/en-US/images/icon.png" width="180" alt="Log Scoped Icon"/>
 
-<p align="center">
-  <a href="https://www.gnu.org/licenses/agpl-3.0"><img alt="License: AGPL v3" src="https://img.shields.io/badge/License-AGPL_v3-orange.svg?style=flat-square"></a>
-  <a href="https://developer.android.com"><img alt="Platform: Android 8.0+" src="https://img.shields.io/badge/Platform-Android_8.0%2B-orange.svg?style=flat-square&logo=android&logoColor=white"></a>
-  <a href="https://kotlinlang.org"><img alt="Language: Kotlin" src="https://img.shields.io/badge/Language-Kotlin-orange.svg?style=flat-square&logo=kotlin&logoColor=white"></a>
-  <a href="https://developer.android.com/jetpack/compose"><img alt="UI: Jetpack Compose" src="https://img.shields.io/badge/UI-Jetpack_Compose-orange.svg?style=flat-square&logo=jetpackcompose&logoColor=white"></a>
-  <img alt="Internet Permission: NONE" src="https://img.shields.io/badge/Internet_Permission-NONE-brightgreen.svg?style=flat-square">
-  <img alt="Tracking: ZERO" src="https://img.shields.io/badge/Tracking-ZERO-brightgreen.svg?style=flat-square">
-  <img alt="Cloud: NONE" src="https://img.shields.io/badge/Cloud-NONE-brightgreen.svg?style=flat-square">
-  <a href="../../releases"><img alt="Releases: GitHub" src="https://img.shields.io/badge/Releases-GitHub-brightgreen.svg?style=flat-square"></a>
-</p>
+# Log Scoped
+
+*Per-app Android logs on this phone. Locally. Privately. Offline.*
+
+<br/>
+
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-orange.svg?style=flat-square)](https://www.gnu.org/licenses/agpl-3.0) [![Android](https://img.shields.io/badge/Platform-Android_8.0%2B-orange.svg?style=flat-square&logo=android&logoColor=white)](https://developer.android.com) [![Kotlin](https://img.shields.io/badge/Language-Kotlin-orange.svg?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org) [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack_Compose-orange.svg?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
+[![No Internet](https://img.shields.io/badge/Internet_Permission-NONE-brightgreen.svg?style=flat-square)](PRIVACY.md) [![No Tracking](https://img.shields.io/badge/Tracking-ZERO-brightgreen.svg?style=flat-square)](PRIVACY.md) [![No Cloud](https://img.shields.io/badge/Cloud-NONE-brightgreen.svg?style=flat-square)](PRIVACY.md) [![Releases](https://img.shields.io/badge/Releases-GitHub-brightgreen.svg?style=flat-square)](../../releases)
+
+<br/>
 
 <!-- Support line placeholder: owner decides whether to include a ko-fi.com/andromedvn line like HAT. -->
 
-<p align="center">
-  <a href="PRIVACY.md">Privacy Policy</a> · <a href="THIRD_PARTY_NOTICES.md">Third-Party Notices</a> · <a href="../../issues">Report a Bug</a> · <a href="../../issues">Request a Feature</a> · <a href="../../releases">Releases</a>
-</p>
+<br/>
+
+[Privacy Policy](PRIVACY.md) · [Third-Party Notices](THIRD_PARTY_NOTICES.md) · [Report a Bug](../../issues) · [Request a Feature](../../issues) · [Releases](../../releases)
+
+</div>
 
 ---
 
