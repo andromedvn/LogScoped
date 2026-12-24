@@ -95,7 +95,7 @@ fun InstalledAppsScreen(
     val visibleApps = filterInstalledApps(apps, query, selectedType, activePackages)
         .sortedWith(compareByDescending<AppIdentity> { it.packageName in activePackages }.thenBy(AppIdentity::label))
 
-    Column(Modifier.fillMaxSize().background(LogScopeColors.Background).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(LogScopedColors.Background).statusBarsPadding()) {
         // Order: Header -> Search -> Filters -> Cards -> Dock.
         Column(
             modifier = Modifier.padding(horizontal = DvnDimens.Gutter).padding(top = 12.dp, bottom = 6.dp),
@@ -121,12 +121,12 @@ fun InstalledAppsScreen(
                     ) {
                         StatusPill(
                             text = if (backend == AccessBackend.SHIZUKU) "Shizuku" else "ADB",
-                            color = if (backend == AccessBackend.SHIZUKU) LogScopeColors.Success else LogScopeColors.Warning,
+                            color = if (backend == AccessBackend.SHIZUKU) LogScopedColors.Success else LogScopedColors.Warning,
                             pulseDot = true,
                             modifier = Modifier.tutorialTarget("accessPill").clickable(onClick = onAccess),
                         )
                         IconButton(onClick = onSettings, modifier = Modifier.tutorialTarget("settingsGear")) {
-                            Icon(Icons.Default.Settings, contentDescription = "Settings", tint = LogScopeColors.Text)
+                            Icon(Icons.Default.Settings, contentDescription = "Settings", tint = LogScopedColors.Text)
                         }
                     }
                 },
@@ -148,7 +148,7 @@ fun InstalledAppsScreen(
                     text = "Live",
                     active = false,
                     onClick = onOpenLive,
-                    tone = LogScopeColors.Accent,
+                    tone = LogScopedColors.Accent,
                 )
             }
         }
@@ -218,12 +218,12 @@ private fun InstalledAppCard(
             .fillMaxWidth()
             .heightIn(min = 76.dp)
             .clip(shape)
-            .background(if (recording) LogScopeColors.CardActiveFill else Color.Transparent)
-            .border(if (recording) 2.dp else 1.dp, if (recording) LogScopeColors.Accent else LogScopeColors.Border, shape)
+            .background(if (recording) LogScopedColors.CardActiveFill else Color.Transparent)
+            .border(if (recording) 2.dp else 1.dp, if (recording) LogScopedColors.Accent else LogScopedColors.Border, shape)
             .clickable(
                 onClick = onClick,
                 interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(color = LogScopeColors.Accent),
+                indication = ripple(color = LogScopedColors.Accent),
             )
             .padding(DvnDimens.CardPad),
         verticalAlignment = Alignment.CenterVertically,
@@ -240,27 +240,27 @@ private fun InstalledAppCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (app.isSystemApp) CompactBadge("System", LogScopeColors.Warning)
-                if (recording) CompactBadge("Rec", LogScopeColors.Danger)
+                if (app.isSystemApp) CompactBadge("System", LogScopedColors.Warning)
+                if (recording) CompactBadge("Rec", LogScopedColors.Danger)
             }
             Text(
                 app.packageName,
                 style = MaterialTheme.typography.labelSmall,
-                color = LogScopeColors.Faint,
+                color = LogScopedColors.Faint,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("UID ${app.uid}", style = MaterialTheme.typography.labelSmall, color = LogScopeColors.Faint)
+                Text("UID ${app.uid}", style = MaterialTheme.typography.labelSmall, color = LogScopedColors.Faint)
                 if (bufferedLines > 0) {
                     Text(
                         "· ${formatLineCount(bufferedLines.toLong())} lines",
                         style = MaterialTheme.typography.labelSmall,
-                        color = LogScopeColors.Accent,
+                        color = LogScopedColors.Accent,
                     )
                 }
             }
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = LogScopeColors.Faint)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = LogScopedColors.Faint)
     }
 }

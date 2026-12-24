@@ -51,12 +51,12 @@
   },
   "apks": {
     "debug": {
-      "path": "C:\\Users\\dvn\\LogScope\\app\\build\\outputs\\apk\\debug\\app-debug.apk",
+      "path": "C:\\Users\\dvn\\LogScoped\\app\\build\\outputs\\apk\\debug\\app-debug.apk",
       "bytes": 18609243,
       "sha256": "52b58eff8808e2a32aff892ac5b6b3db5fbf4f3e7087d18c487c2952543a3db6"
     },
     "release": {
-      "path": "C:\\Users\\dvn\\LogScope\\app\\build\\outputs\\apk\\release\\app-release-unsigned.apk",
+      "path": "C:\\Users\\dvn\\LogScoped\\app\\build\\outputs\\apk\\release\\app-release-unsigned.apk",
       "bytes": 1445597,
       "sha256": "5ec0b7f519e076dc286479ae1437ed742e19878a456f3236d99ad578e9f89568"
     }

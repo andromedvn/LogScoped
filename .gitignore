@@ -15,6 +15,6 @@ artifacts/
 *.aab
 emulator-*.log
 emulator-*.png
-LOGSCOPE-AI-CONTEXT.md
+LOGSCOPED-AI-CONTEXT.md
 
 # docs/screenshots/ and fastlane/ are release assets: they are tracked on purpose.

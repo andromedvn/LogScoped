@@ -219,8 +219,8 @@ The in-app ADB screen walks through this with a verify step.
 Requirements: Android Studio (or just the SDK + JDK 17), minSdk 26, targetSdk from the build files.
 
 ```bash
-git clone https://github.com/andromedvn/LogScope
-cd LogScope
+git clone https://github.com/andromedvn/LogScoped
+cd LogScoped
 ./gradlew :app:assembleDebug
 ```
 
@@ -257,7 +257,7 @@ app/src/main/kotlin/andromedvn/logscoped/
   recordings/    Recording controller, exporter, device info, export worker
   ui/            Screens, components, theme, tour, onboarding, settings
   utils/         Local logger
-  MainActivity.kt, LogScopeApp.kt, CrashRecoveryActivity.kt
+  MainActivity.kt, LogScopedApp.kt, CrashRecoveryActivity.kt
 app/src/test/    JVM unit tests (one file per module)
 app/src/debug/   Debug-only incident button
 app/src/release/ No-op stub of the same button

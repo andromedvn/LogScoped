@@ -56,7 +56,7 @@ fun DevSettingsScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .background(LogScopeColors.Background)
+            .background(LogScopedColors.Background)
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
@@ -64,7 +64,7 @@ fun DevSettingsScreen(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         BackIconButton(onBack, "Back to Apps")
-        Text("DEVELOPER MODE", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp), color = LogScopeColors.Accent)
+        Text("DEVELOPER MODE", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp), color = LogScopedColors.Accent)
         Text("Developer", style = MaterialTheme.typography.headlineMedium)
 
         SettingsGroup("Diagnostics") {
@@ -127,12 +127,12 @@ fun DevSettingsScreen(
 
     if (confirmClear) {
         DvnOutlinedDialog(onDismissRequest = { confirmClear = false }, title = "Clear diagnostic logs?") {
-            Text("Deletes all stored crash and diagnostic log files permanently.", style = MaterialTheme.typography.bodyMedium, color = LogScopeColors.Muted)
+            Text("Deletes all stored crash and diagnostic log files permanently.", style = MaterialTheme.typography.bodyMedium, color = LogScopedColors.Muted)
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { confirmClear = false }) { Text("Cancel", color = LogScopeColors.Muted) }
+                TextButton(onClick = { confirmClear = false }) { Text("Cancel", color = LogScopedColors.Muted) }
                 TextButton(onClick = { confirmClear = false; onClearDiagnostics() }) {
-                    Text("Clear", fontWeight = FontWeight.Bold, color = LogScopeColors.Danger)
+                    Text("Clear", fontWeight = FontWeight.Bold, color = LogScopedColors.Danger)
                 }
             }
         }
@@ -140,15 +140,15 @@ fun DevSettingsScreen(
 
     if (confirmCrash) {
         DvnOutlinedDialog(onDismissRequest = { confirmCrash = false }, title = "Simulate fatal crash?") {
-            Text("Stops the app immediately and opens CrashRecoveryActivity. Saved logs and recordings stay intact.", style = MaterialTheme.typography.bodyMedium, color = LogScopeColors.Muted)
+            Text("Stops the app immediately and opens CrashRecoveryActivity. Saved logs and recordings stay intact.", style = MaterialTheme.typography.bodyMedium, color = LogScopedColors.Muted)
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { confirmCrash = false }) { Text("Cancel", color = LogScopeColors.Muted) }
+                TextButton(onClick = { confirmCrash = false }) { Text("Cancel", color = LogScopedColors.Muted) }
                 TextButton(onClick = {
                     confirmCrash = false
                     throw RuntimeException("Diagnostic test crash initiated by user.")
                 }) {
-                    Text("Crash now", fontWeight = FontWeight.Bold, color = LogScopeColors.Danger)
+                    Text("Crash now", fontWeight = FontWeight.Bold, color = LogScopedColors.Danger)
                 }
             }
         }
@@ -162,13 +162,13 @@ private fun DangerActionCard(title: String, subtitle: String, onClick: () -> Uni
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(LogScopeColors.Danger.copy(alpha = 0.06f))
-            .border(1.dp, LogScopeColors.Danger.copy(alpha = 0.55f), shape)
+            .background(LogScopedColors.Danger.copy(alpha = 0.06f))
+            .border(1.dp, LogScopedColors.Danger.copy(alpha = 0.55f), shape)
             .clickable(onClick = onClick)
             .padding(DvnDimens.CardPad),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = LogScopeColors.Danger)
-        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = LogScopeColors.Muted)
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = LogScopedColors.Danger)
+        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = LogScopedColors.Muted)
     }
 }

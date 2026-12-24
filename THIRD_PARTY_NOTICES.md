@@ -1,6 +1,6 @@
 # Third-party notices
 
-LogScope is AGPL-3.0. This file inventories dependencies packaged in the app;
+LogScoped is AGPL-3.0. This file inventories dependencies packaged in the app;
 JUnit and Gradle plugins are build/test tools and are not shipped in the APK.
 
 | Component | Version/source | License |
@@ -19,4 +19,4 @@ Shizuku source: https://github.com/RikkaApps/Shizuku-API .
 
 No LogFox implementation code, regular expressions, resources, icons, fonts, or
 other assets are included. HAT private design documents and HAT implementation
-source are not included; LogScope has its own theme and components.
+source are not included; LogScoped has its own theme and components.

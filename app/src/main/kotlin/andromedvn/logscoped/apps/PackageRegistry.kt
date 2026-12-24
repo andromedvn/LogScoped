@@ -39,7 +39,7 @@ class PackageRegistry {
             packages.sorted().map { packageName -> "$uid\t$packageName" }
         }
         val temporary = path.resolveSibling(path.fileName.toString() + ".tmp")
-        Files.write(temporary, listOf("logscope-packages-v1") + rows, StandardCharsets.UTF_8)
+        Files.write(temporary, listOf("logscoped-packages-v1") + rows, StandardCharsets.UTF_8)
         try {
             Files.move(temporary, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         } catch (_: AtomicMoveNotSupportedException) {
@@ -49,7 +49,7 @@ class PackageRegistry {
 
     fun loadFrom(path: Path) {
         val lines = Files.readAllLines(path, StandardCharsets.UTF_8)
-        require(lines.firstOrNull() == "logscope-packages-v1") { "Unsupported package snapshot" }
+        require(lines.firstOrNull() == "logscoped-packages-v1") { "Unsupported package snapshot" }
         val identities = lines.drop(1).map { row ->
             val columns = row.split('\t', limit = 2)
             require(columns.size == 2) { "Malformed package snapshot row" }

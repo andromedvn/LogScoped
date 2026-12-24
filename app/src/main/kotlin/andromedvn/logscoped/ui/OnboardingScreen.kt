@@ -139,7 +139,7 @@ fun OnboardingScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(LogScopeColors.Background)
+            .background(LogScopedColors.Background)
             .statusBarsPadding()
             .navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -155,12 +155,12 @@ fun OnboardingScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 BackIconButton({ showAdbInline = false }, "Back to Shizuku setup")
-                Text("ADB GRANT FALLBACK", style = MaterialTheme.typography.labelSmall, color = LogScopeColors.Accent)
+                Text("ADB GRANT FALLBACK", style = MaterialTheme.typography.labelSmall, color = LogScopedColors.Accent)
                 Text("Grant READ_LOGS", style = MaterialTheme.typography.headlineMedium)
                 Text(
                     "Run this command once from a computer. Android 13+ may pause capture when approval expires.",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = LogScopeColors.Muted,
+                    color = LogScopedColors.Muted,
                 )
                 EvidenceCard(command)
                 WarmOutlinedButton(
@@ -207,14 +207,14 @@ fun OnboardingScreen(
                     ) {
                         when (page) {
                             0 -> {
-                                HeroFrame { LogScopedMark(LogScopeColors.Accent, Modifier.size(48.dp)) }
+                                HeroFrame { LogScopedMark(LogScopedColors.Accent, Modifier.size(48.dp)) }
                                 Spacer(Modifier.height(34.dp))
                                 Text("Welcome to Log Scoped", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
                                 Spacer(Modifier.height(14.dp))
                                 Text(
                                     "Per-app Android logs on this phone. No account. No internet.",
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = LogScopeColors.Muted,
+                                    color = LogScopedColors.Muted,
                                     textAlign = TextAlign.Center,
                                 )
                                 Spacer(Modifier.height(48.dp))
@@ -228,7 +228,7 @@ fun OnboardingScreen(
                             }
                             1 -> {
                                 HeroFrame {
-                                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = LogScopeColors.Accent, modifier = Modifier.size(36.dp))
+                                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = LogScopedColors.Accent, modifier = Modifier.size(36.dp))
                                 }
                                 Spacer(Modifier.height(34.dp))
                                 Text("Log Access Required", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
@@ -236,7 +236,7 @@ fun OnboardingScreen(
                                 Text(
                                     "Android blocks apps from reading other apps' logs unless you grant access.",
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = LogScopeColors.Muted,
+                                    color = LogScopedColors.Muted,
                                     textAlign = TextAlign.Center,
                                 )
                                 Spacer(Modifier.height(48.dp))
@@ -251,7 +251,7 @@ fun OnboardingScreen(
                                         "Use ADB grant instead",
                                         style = MaterialTheme.typography.labelMedium,
                                         textDecoration = TextDecoration.Underline,
-                                        color = LogScopeColors.Muted,
+                                        color = LogScopedColors.Muted,
                                         modifier = Modifier
                                             .clickable(
                                                 interactionSource = remember { MutableInteractionSource() },
@@ -264,7 +264,7 @@ fun OnboardingScreen(
                             }
                             else -> {
                                 HeroFrame {
-                                    Icon(Icons.Outlined.Notifications, contentDescription = null, tint = LogScopeColors.Accent, modifier = Modifier.size(36.dp))
+                                    Icon(Icons.Outlined.Notifications, contentDescription = null, tint = LogScopedColors.Accent, modifier = Modifier.size(36.dp))
                                 }
                                 Spacer(Modifier.height(34.dp))
                                 Text("Alerts & Background", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
@@ -272,7 +272,7 @@ fun OnboardingScreen(
                                 Text(
                                     "Choose how Log Scoped runs in the background and handles crash alerts.",
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = LogScopeColors.Muted,
+                                    color = LogScopedColors.Muted,
                                     textAlign = TextAlign.Center,
                                 )
                                 Spacer(Modifier.height(48.dp))
@@ -296,7 +296,7 @@ fun OnboardingScreen(
                     repeat(pageCount) { index ->
                         val selected = pagerState.currentPage == index
                         val width by animateDpAsState(if (selected) 24.dp else 8.dp, tween(DvnMotion.MS_MODAL, easing = DvnMotion.SilkyEasing), label = "dotW")
-                        val color by animateColorAsState(if (selected) LogScopeColors.Accent else LogScopeColors.Accent.copy(alpha = 0.30f), tween(DvnMotion.MS_MODAL), label = "dotC")
+                        val color by animateColorAsState(if (selected) LogScopedColors.Accent else LogScopedColors.Accent.copy(alpha = 0.30f), tween(DvnMotion.MS_MODAL), label = "dotC")
                         Box(Modifier.height(8.dp).width(width).clip(CircleShape).background(color))
                     }
                 }
@@ -306,7 +306,7 @@ fun OnboardingScreen(
                         Text(
                             skipLabel,
                             style = MaterialTheme.typography.labelMedium,
-                            color = LogScopeColors.Muted,
+                            color = LogScopedColors.Muted,
                             modifier = Modifier
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
@@ -358,8 +358,8 @@ private fun HeroFrame(content: @Composable () -> Unit) {
         modifier = Modifier
             .size(72.dp)
             .clip(RoundedCornerShape(DvnDimens.RadiusOuter))
-            .background(LogScopeColors.Accent.copy(alpha = 0.15f))
-            .border(2.dp, LogScopeColors.Accent, RoundedCornerShape(DvnDimens.RadiusOuter)),
+            .background(LogScopedColors.Accent.copy(alpha = 0.15f))
+            .border(2.dp, LogScopedColors.Accent, RoundedCornerShape(DvnDimens.RadiusOuter)),
         contentAlignment = Alignment.Center,
     ) {
         content()
@@ -369,9 +369,9 @@ private fun HeroFrame(content: @Composable () -> Unit) {
 @Composable
 private fun PrivacyPoint(icon: ImageVector, text: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        Icon(icon, contentDescription = null, tint = LogScopeColors.Accent, modifier = Modifier.padding(top = 2.dp).size(24.dp))
+        Icon(icon, contentDescription = null, tint = LogScopedColors.Accent, modifier = Modifier.padding(top = 2.dp).size(24.dp))
         Spacer(Modifier.width(16.dp))
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = LogScopeColors.Muted)
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = LogScopedColors.Muted)
     }
 }
 
@@ -380,13 +380,13 @@ private fun OnboardingButton(text: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(DvnDimens.RadiusCard))
-            .background(LogScopeColors.Accent.copy(alpha = 0.15f))
-            .border(2.dp, LogScopeColors.Accent, RoundedCornerShape(DvnDimens.RadiusCard))
+            .background(LogScopedColors.Accent.copy(alpha = 0.15f))
+            .border(2.dp, LogScopedColors.Accent, RoundedCornerShape(DvnDimens.RadiusCard))
             .clickable(onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 11.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = LogScopeColors.Accent, maxLines = 1)
+        Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = LogScopedColors.Accent, maxLines = 1)
     }
 }
 

@@ -10,7 +10,7 @@ class LogcatParserTest {
 
     @Test
     fun `parses the device-validated shell UID and epoch shape`() {
-        val raw = "1796630921.567 shell 16564 16564 I LogScopeProbe: SVC_LS_1796630921186"
+        val raw = "1796630921.567 shell 16564 16564 I LogScopedProbe: SVC_LS_1796630921186"
         val entry = assertNotNull(parser.parse(raw))
 
         assertEquals(1796630921L, entry.epochSeconds)
@@ -20,7 +20,7 @@ class LogcatParserTest {
         assertEquals(16564, entry.pid)
         assertEquals(16564, entry.tid)
         assertEquals(LogLevel.INFO, entry.level)
-        assertEquals("LogScopeProbe", entry.tag)
+        assertEquals("LogScopedProbe", entry.tag)
         assertEquals("SVC_LS_1796630921186", entry.message)
         assertEquals(raw, entry.raw)
     }

@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "LogScope"
+rootProject.name = "LogScoped"
 include(":app")

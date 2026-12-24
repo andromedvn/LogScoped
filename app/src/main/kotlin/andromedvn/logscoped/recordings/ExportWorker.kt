@@ -8,14 +8,14 @@ import androidx.work.Data
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import andromedvn.logscoped.LogScopeApp
+import andromedvn.logscoped.LogScopedApp
 import java.util.UUID
 
 class ExportWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         return try {
             val uri = inputData.getString("uri") ?: return Result.failure()
-            val app = applicationContext as LogScopeApp
+            val app = applicationContext as LogScopedApp
             val recording = inputData.getString("recordingId")?.let { id ->
                 app.recordingController.listRecordings().firstOrNull { it.id == id }
             }

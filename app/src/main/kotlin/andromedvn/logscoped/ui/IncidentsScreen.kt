@@ -77,7 +77,7 @@ fun IncidentsScreen(
     }
 
     val visible = if (typeFilter == null) groups else groups.filter { it.type == typeFilter }
-    Column(Modifier.fillMaxSize().background(LogScopeColors.Background).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(LogScopedColors.Background).statusBarsPadding()) {
         Column(Modifier.padding(horizontal = DvnDimens.Gutter, vertical = 12.dp)) {
             RootHeader(
                 title = "Incidents",
@@ -85,7 +85,7 @@ fun IncidentsScreen(
                 trailing = {
                     if (groups.isNotEmpty()) {
                         TextButton(onClick = { confirmDeleteAll = true }) {
-                            Text("Delete all", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Danger)
+                            Text("Delete all", style = MaterialTheme.typography.labelMedium, color = LogScopedColors.Danger)
                         }
                     }
                 },
@@ -97,7 +97,7 @@ fun IncidentsScreen(
                 ) {
                     CompactFilterChip("All", typeFilter == null, { onTypeFilterChange(null) })
                     IncidentType.entries.forEach { t ->
-                        val tone = if (t == IncidentType.ANR) LogScopeColors.Warning else LogScopeColors.Danger
+                        val tone = if (t == IncidentType.ANR) LogScopedColors.Warning else LogScopedColors.Danger
                         CompactFilterChip(t.name, typeFilter == t, { onTypeFilterChange(t) }, tone = tone)
                     }
                 }
@@ -122,18 +122,18 @@ fun IncidentsScreen(
                 items(visible, key = IncidentGroup::signature) { group ->
                     val pkg = group.packages.sorted().firstOrNull().orEmpty()
                     val appLabel = apps.firstOrNull { it.packageName == pkg }?.label ?: pkg.ifBlank { "Unknown" }
-                    val tone = if (group.type == IncidentType.ANR) LogScopeColors.Warning else LogScopeColors.Danger
+                    val tone = if (group.type == IncidentType.ANR) LogScopedColors.Warning else LogScopedColors.Danger
                     val shape = RoundedCornerShape(DvnDimens.RadiusCard)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(shape)
                             .background(Color.Transparent)
-                            .border(1.dp, LogScopeColors.Border, shape)
+                            .border(1.dp, LogScopedColors.Border, shape)
                             .clickable(
                                 onClick = { onIncident(group) },
                                 interactionSource = remember { MutableInteractionSource() },
-                                indication = ripple(color = LogScopeColors.Accent),
+                                indication = ripple(color = LogScopedColors.Accent),
                             )
                             .padding(DvnDimens.CardPad),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -142,11 +142,11 @@ fun IncidentsScreen(
                         PackageIcon(pkg, appLabel)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(group.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(appLabel, style = MaterialTheme.typography.labelSmall, color = LogScopeColors.Faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(appLabel, style = MaterialTheme.typography.labelSmall, color = LogScopedColors.Faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             CompactBadge(group.type.name, tone)
-                            Text("×${group.occurrenceCount}", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Accent)
+                            Text("×${group.occurrenceCount}", style = MaterialTheme.typography.labelMedium, color = LogScopedColors.Accent)
                         }
                     }
                 }
@@ -169,13 +169,13 @@ fun IncidentsScreen(
             Text(
                 "Removes ${groups.size} groups ($totalOccurrences occurrences) and saved excerpts. Saved files stay separate.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = LogScopeColors.Muted,
+                color = LogScopedColors.Muted,
             )
             Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { confirmDeleteAll = false }) { Text("Cancel", color = LogScopeColors.Muted) }
+                TextButton(onClick = { confirmDeleteAll = false }) { Text("Cancel", color = LogScopedColors.Muted) }
                 TextButton(onClick = { confirmDeleteAll = false; onDeleteAll() }) {
-                    Text("Delete all", fontWeight = FontWeight.Bold, color = LogScopeColors.Danger)
+                    Text("Delete all", fontWeight = FontWeight.Bold, color = LogScopedColors.Danger)
                 }
             }
         }
@@ -194,13 +194,13 @@ fun IncidentDetailScreen(
     var confirmDelete by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
     val timeFormat = remember { SimpleDateFormat("MMM d · HH:mm:ss", Locale.US) }
-    val tone = if (group.type == IncidentType.ANR) LogScopeColors.Warning else LogScopeColors.Danger
+    val tone = if (group.type == IncidentType.ANR) LogScopedColors.Warning else LogScopedColors.Danger
     val hint = remember(group) { OfflineIncidentSummary.summarize(group) }
 
     Column(
         Modifier
             .fillMaxSize()
-            .background(LogScopeColors.Background)
+            .background(LogScopedColors.Background)
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
@@ -209,10 +209,10 @@ fun IncidentDetailScreen(
         BackIconButton(onBack, "Back to Incidents")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CompactBadge(group.type.name, tone)
-            CompactBadge("${group.occurrenceCount} occurrences", LogScopeColors.Accent)
+            CompactBadge("${group.occurrenceCount} occurrences", LogScopedColors.Accent)
         }
         Text(group.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 10.dp))
-        Text(group.packages.sorted().joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = LogScopeColors.Muted)
+        Text(group.packages.sorted().joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = LogScopedColors.Muted)
         SectionLabel("Recurrence")
         LedgerCard(listOf(
             "First seen" to timeFormat.format(Date(group.firstSeen * 1_000L)),
@@ -225,7 +225,7 @@ fun IncidentDetailScreen(
         EvidenceCard(group.latestExcerpt)
         if (hint != null) {
             SectionLabel("Note")
-            Text(hint, style = MaterialTheme.typography.bodyMedium, color = LogScopeColors.Muted)
+            Text(hint, style = MaterialTheme.typography.bodyMedium, color = LogScopedColors.Muted)
         }
         VerticalSpace(18)
         WarmButton(
@@ -234,7 +234,7 @@ fun IncidentDetailScreen(
             leadingIcon = Icons.Outlined.Download,
         )
         TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("Delete incident group", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Danger)
+            Text("Delete incident group", style = MaterialTheme.typography.labelMedium, color = LogScopedColors.Danger)
         }
     }
 
@@ -254,7 +254,7 @@ fun IncidentDetailScreen(
                 leadingIcon = Icons.Outlined.Download,
             )
             TextButton(onClick = { showExportDialog = false }, modifier = Modifier.fillMaxWidth()) {
-                Text("Cancel", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Muted)
+                Text("Cancel", style = MaterialTheme.typography.labelMedium, color = LogScopedColors.Muted)
             }
         }
     }
@@ -267,13 +267,13 @@ fun IncidentDetailScreen(
             Text(
                 "Removes ${group.occurrenceCount} saved occurrences and excerpt files from this phone.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = LogScopeColors.Muted,
+                color = LogScopedColors.Muted,
             )
             Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { confirmDelete = false }) { Text("Cancel", color = LogScopeColors.Muted) }
+                TextButton(onClick = { confirmDelete = false }) { Text("Cancel", color = LogScopedColors.Muted) }
                 TextButton(onClick = { confirmDelete = false; onDelete() }) {
-                    Text("Delete", fontWeight = FontWeight.Bold, color = LogScopeColors.Danger)
+                    Text("Delete", fontWeight = FontWeight.Bold, color = LogScopedColors.Danger)
                 }
             }
         }

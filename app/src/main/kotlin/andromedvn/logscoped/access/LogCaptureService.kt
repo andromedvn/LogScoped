@@ -14,7 +14,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
-import andromedvn.logscoped.LogScopeApp
+import andromedvn.logscoped.LogScopedApp
 import andromedvn.logscoped.R
 import andromedvn.logscoped.utils.LogScopedLogger
 import rikka.shizuku.Shizuku
@@ -72,7 +72,7 @@ class LogCaptureService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val app = application as LogScopeApp
+        val app = application as LogScopedApp
         when (intent?.action) {
             ACTION_STOP -> {
                 if (!stopping && serviceActive) stopCaptureAndRecordings()
@@ -126,7 +126,7 @@ class LogCaptureService : Service() {
     }
 
     private fun startActiveController(backend: AccessBackend) {
-        val app = application as LogScopeApp
+        val app = application as LogScopedApp
         if (controller == null) {
             val executor = buildExecutor(backend)
             controller = LogCaptureController(
@@ -138,7 +138,7 @@ class LogCaptureService : Service() {
     }
 
     private fun evaluatePowerPolicy() {
-        val app = application as LogScopeApp
+        val app = application as LogScopedApp
         val hasActiveRecording = app.recordingController.activeRecordings().isNotEmpty()
         val lowBatEnabled = app.settings.pauseOnLowBattery()
         val shouldPause = lowBatEnabled && !hasActiveRecording && isLowBatteryOrSaver()
@@ -178,7 +178,7 @@ class LogCaptureService : Service() {
         ioExecutor.execute {
             val result = runCatching {
                 stoppingController?.stop()
-                val app = application as LogScopeApp
+                val app = application as LogScopedApp
                 app.recordingController.stopAll()
                 app.incidentDetector.flush()
             }
@@ -205,7 +205,7 @@ class LogCaptureService : Service() {
         Shizuku.removeBinderDeadListener(binderDeadListener)
         mainHandler.removeCallbacksAndMessages(null)
         controller?.stop()
-        val app = application as LogScopeApp
+        val app = application as LogScopedApp
         app.captureState = CaptureState.STOPPED
         app.pausedForLowBattery = false
         app.capturePaused = false
@@ -232,7 +232,7 @@ class LogCaptureService : Service() {
     }
 
     private fun updateCaptureState(state: CaptureState) {
-        (application as LogScopeApp).captureState = state
+        (application as LogScopedApp).captureState = state
         updateNotification(state)
     }
 
@@ -269,7 +269,7 @@ class LogCaptureService : Service() {
             Intent(this, LogCaptureService::class.java).setAction(toggleAction),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val app = application as LogScopeApp
+        val app = application as LogScopedApp
         val activeRecordings = app.recordingController.activeRecordings()
         val content = captureNotificationContent(state, activeRecordings)
         val text = when {
@@ -278,7 +278,7 @@ class LogCaptureService : Service() {
             else -> content.text
         }
         return Notification.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_logscope_notification)
+            .setSmallIcon(R.drawable.ic_logscoped_notification)
             .setContentTitle("Log Scoped")
             .setContentText(text)
             .setVisibility(Notification.VISIBILITY_PRIVATE)

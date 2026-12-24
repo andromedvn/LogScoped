@@ -50,7 +50,7 @@ object DvnDimens {
 private val HumanSans: FontFamily = FontFamily.SansSerif
 private val MachineMono: FontFamily = FontFamily.Monospace
 
-object LogScopeColors {
+object LogScopedColors {
     var seedHex by mutableStateOf(AppSettingsStore.DEFAULT_SEED_HEX)
         private set
     var themeMode by mutableStateOf(AppSettingsStore.MODE_STATIC)
@@ -100,7 +100,7 @@ object LogScopeColors {
     val Info = Color(0xFF91B8D0)
 }
 
-private val LogScopeTypography = Typography(
+private val LogScopedTypography = Typography(
     headlineMedium = TextStyle(
         fontFamily = HumanSans,
         fontWeight = FontWeight.Bold,
@@ -157,21 +157,21 @@ private val LogScopeTypography = Typography(
 )
 
 @Composable
-fun LogScopeTheme(content: @Composable () -> Unit) {
+fun LogScopedTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val useDynamic = LogScopeColors.themeMode == AppSettingsStore.MODE_DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val useDynamic = LogScopedColors.themeMode == AppSettingsStore.MODE_DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val dynamicScheme = if (useDynamic) dynamicDarkColorScheme(context) else null
     if (dynamicScheme != null) {
-        LogScopeColors.applyDynamicOverrides(
+        LogScopedColors.applyDynamicOverrides(
             primary = dynamicScheme.primary,
             background = dynamicScheme.background,
             onSurface = dynamicScheme.onSurface,
             onSurfaceVariant = dynamicScheme.onSurfaceVariant,
         )
     } else {
-        LogScopeColors.applyDynamicOverrides(null, null, null, null)
+        LogScopedColors.applyDynamicOverrides(null, null, null, null)
     }
-    val scheme = dynamicScheme ?: generateMonochromaticHexPalette(parseHexColor(LogScopeColors.seedHex) ?: 0xFFFF8000L).let { p ->
+    val scheme = dynamicScheme ?: generateMonochromaticHexPalette(parseHexColor(LogScopedColors.seedHex) ?: 0xFFFF8000L).let { p ->
         darkColorScheme(
             primary = Color(p.primary),
             onPrimary = Color(p.onPrimary),
@@ -186,7 +186,7 @@ fun LogScopeTheme(content: @Composable () -> Unit) {
             surfaceVariant = Color(p.surfaceVariant),
             onSurfaceVariant = Color(p.onSurfaceVariant),
             outline = Color(p.outline),
-            error = LogScopeColors.Danger,
+            error = LogScopedColors.Danger,
             onError = Color(p.onPrimary),
         )
     }
@@ -211,9 +211,9 @@ fun LogScopeTheme(content: @Composable () -> Unit) {
 
     MaterialTheme(
         colorScheme = scheme,
-        typography = LogScopeTypography,
+        typography = LogScopedTypography,
     ) {
-        CompositionLocalProvider(LocalContentColor provides LogScopeColors.Text) {
+        CompositionLocalProvider(LocalContentColor provides LogScopedColors.Text) {
             content()
         }
     }

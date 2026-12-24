@@ -119,7 +119,7 @@ fun StatusPill(
 }
 
 @Composable
-fun CompactBadge(text: String, color: Color = LogScopeColors.Muted, modifier: Modifier = Modifier) {
+fun CompactBadge(text: String, color: Color = LogScopedColors.Muted, modifier: Modifier = Modifier) {
     Text(
         text.uppercase(),
         modifier = modifier
@@ -135,13 +135,13 @@ fun CompactBadge(text: String, color: Color = LogScopeColors.Muted, modifier: Mo
 }
 
 @Composable
-fun SmallBadge(text: String, color: Color = LogScopeColors.Muted) = CompactBadge(text, color)
+fun SmallBadge(text: String, color: Color = LogScopedColors.Muted) = CompactBadge(text, color)
 
 @Composable
 fun DvnHollowTube(
     progress: Float,
     modifier: Modifier = Modifier,
-    color: Color = LogScopeColors.Accent,
+    color: Color = LogScopedColors.Accent,
     height: Dp = DvnDimens.TubeHeight,
 ) {
     val target = if (progress.isNaN()) 0f else progress.coerceIn(0f, 1f)
@@ -184,7 +184,7 @@ fun <T> HatPillSelector(
             .fillMaxWidth()
             .height(44.dp)
             .clip(RoundedCornerShape(50))
-            .border(1.dp, LogScopeColors.Accent.copy(alpha = 0.50f), RoundedCornerShape(50))
+            .border(1.dp, LogScopedColors.Accent.copy(alpha = 0.50f), RoundedCornerShape(50))
             .padding(4.dp)
             .selectableGroup(),
     ) {
@@ -200,8 +200,8 @@ fun <T> HatPillSelector(
                 .width(itemWidth)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(50))
-                .background(LogScopeColors.Accent.copy(alpha = 0.16f))
-                .border(2.dp, LogScopeColors.Accent, RoundedCornerShape(50)),
+                .background(LogScopedColors.Accent.copy(alpha = 0.16f))
+                .border(2.dp, LogScopedColors.Accent, RoundedCornerShape(50)),
         )
         Row(Modifier.fillMaxSize()) {
             options.forEach { (label, value) ->
@@ -215,7 +215,7 @@ fun <T> HatPillSelector(
                             selected = isSelected,
                             onClick = { onSelect(value) },
                             interactionSource = remember { MutableInteractionSource() },
-                            indication = ripple(color = LogScopeColors.Accent),
+                            indication = ripple(color = LogScopedColors.Accent),
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -223,7 +223,7 @@ fun <T> HatPillSelector(
                         label,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) LogScopeColors.Accent else LogScopeColors.Accent.copy(alpha = 0.60f),
+                        color = if (isSelected) LogScopedColors.Accent else LogScopedColors.Accent.copy(alpha = 0.60f),
                         maxLines = 1,
                         softWrap = false,
                     )
@@ -244,10 +244,10 @@ fun DvnPillSwitch(checked: Boolean, modifier: Modifier = Modifier) {
         modifier = modifier
             .size(width = 46.dp, height = 26.dp)
             .clip(RoundedCornerShape(50))
-            .background(if (checked) LogScopeColors.Accent.copy(alpha = 0.16f) else Color.Transparent)
+            .background(if (checked) LogScopedColors.Accent.copy(alpha = 0.16f) else Color.Transparent)
             .border(
                 1.6.dp,
-                if (checked) LogScopeColors.Accent else LogScopeColors.Text.copy(alpha = 0.28f),
+                if (checked) LogScopedColors.Accent else LogScopedColors.Text.copy(alpha = 0.28f),
                 RoundedCornerShape(50),
             ),
     ) {
@@ -256,7 +256,7 @@ fun DvnPillSwitch(checked: Boolean, modifier: Modifier = Modifier) {
                 .offset(x = thumbOffset, y = 4.dp)
                 .size(18.dp)
                 .clip(CircleShape)
-                .background(if (checked) LogScopeColors.Accent else LogScopeColors.Text.copy(alpha = 0.36f)),
+                .background(if (checked) LogScopedColors.Accent else LogScopedColors.Text.copy(alpha = 0.36f)),
         )
     }
 }
@@ -268,16 +268,16 @@ fun HatSquareToggle(checked: Boolean, modifier: Modifier = Modifier) {
             Modifier
                 .size(22.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .background(if (checked) LogScopeColors.Accent.copy(alpha = 0.10f) else Color.Transparent)
+                .background(if (checked) LogScopedColors.Accent.copy(alpha = 0.10f) else Color.Transparent)
                 .border(
                     1.6.dp,
-                    if (checked) LogScopeColors.Accent else LogScopeColors.Text.copy(alpha = 0.34f),
+                    if (checked) LogScopedColors.Accent else LogScopedColors.Text.copy(alpha = 0.34f),
                     RoundedCornerShape(6.dp),
                 ),
             contentAlignment = Alignment.Center,
         ) {
             if (checked) {
-                Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.5.dp)).background(LogScopeColors.Accent))
+                Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.5.dp)).background(LogScopedColors.Accent))
             }
         }
     }
@@ -289,7 +289,7 @@ fun CompactFilterChip(
     active: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tone: Color = LogScopeColors.Accent,
+    tone: Color = LogScopedColors.Accent,
     leadingIcon: ImageVector? = null,
 ) {
     Box(
@@ -315,12 +315,12 @@ fun CompactFilterChip(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (leadingIcon != null) {
-                Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(13.dp), tint = if (active) tone else LogScopeColors.Muted)
+                Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(13.dp), tint = if (active) tone else LogScopedColors.Muted)
             }
             Text(
                 text,
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.2.sp),
-                color = if (active) tone else LogScopeColors.Muted,
+                color = if (active) tone else LogScopedColors.Muted,
                 maxLines = 1,
                 softWrap = false,
             )
@@ -340,11 +340,11 @@ fun AppMonogram(label: String, modifier: Modifier = Modifier, size: Dp = DvnDime
         modifier = modifier
             .size(size)
             .clip(RoundedCornerShape(DvnDimens.RadiusWell))
-            .background(LogScopeColors.Accent.copy(alpha = 0.15f))
-            .border(1.dp, LogScopeColors.Border, RoundedCornerShape(DvnDimens.RadiusWell)),
+            .background(LogScopedColors.Accent.copy(alpha = 0.15f))
+            .border(1.dp, LogScopedColors.Border, RoundedCornerShape(DvnDimens.RadiusWell)),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Accent)
+        Text(text, style = MaterialTheme.typography.labelMedium, color = LogScopedColors.Accent)
     }
 }
 
@@ -356,7 +356,7 @@ fun WarmButton(
     enabled: Boolean = true,
     critical: Boolean = false,
     leadingIcon: ImageVector? = null,
-    tone: Color = LogScopeColors.Accent,
+    tone: Color = LogScopedColors.Accent,
 ) {
     val shape = RoundedCornerShape(DvnDimens.RadiusCard)
     val fillAlpha = if (critical) 0.22f else 0.18f
@@ -402,7 +402,7 @@ fun WarmOutlinedButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     leadingIcon: ImageVector? = null,
-    tone: Color = LogScopeColors.Muted,
+    tone: Color = LogScopedColors.Muted,
 ) {
     val shape = RoundedCornerShape(DvnDimens.RadiusCard)
     Box(
@@ -450,15 +450,15 @@ fun WarmSearchField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
-        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = LogScopeColors.Muted) },
-        placeholder = { Text(placeholder, color = LogScopeColors.Faint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = LogScopedColors.Muted) },
+        placeholder = { Text(placeholder, color = LogScopedColors.Faint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         singleLine = true,
         shape = RoundedCornerShape(50),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = LogScopeColors.Accent,
-            unfocusedBorderColor = LogScopeColors.Border,
-            focusedTextColor = LogScopeColors.Text,
-            unfocusedTextColor = LogScopeColors.Text,
+            focusedBorderColor = LogScopedColors.Accent,
+            unfocusedBorderColor = LogScopedColors.Border,
+            focusedTextColor = LogScopedColors.Text,
+            unfocusedTextColor = LogScopedColors.Text,
             focusedContainerColor = Color.Transparent,
             unfocusedContainerColor = Color.Transparent,
         ),
@@ -475,11 +475,11 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
         Text(
             text.uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-            color = LogScopeColors.Accent,
+            color = LogScopedColors.Accent,
             maxLines = 1,
             softWrap = false,
         )
-        HorizontalDivider(modifier = Modifier.weight(1f), thickness = 1.dp, color = LogScopeColors.Accent.copy(alpha = 0.28f))
+        HorizontalDivider(modifier = Modifier.weight(1f), thickness = 1.dp, color = LogScopedColors.Accent.copy(alpha = 0.28f))
     }
 }
 
@@ -487,7 +487,7 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 fun DvnOutlinedDialog(
     onDismissRequest: () -> Unit,
     title: String,
-    tone: Color = LogScopeColors.Accent,
+    tone: Color = LogScopedColors.Accent,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(
@@ -506,7 +506,7 @@ fun DvnOutlinedDialog(
                     .fillMaxWidth()
                     .widthIn(max = 380.dp)
                     .clip(RoundedCornerShape(DvnDimens.RadiusOuter))
-                    .background(LogScopeColors.Background)
+                    .background(LogScopedColors.Background)
                     .border(2.dp, tone, RoundedCornerShape(DvnDimens.RadiusOuter))
                     .padding(22.dp),
             ) {
@@ -525,7 +525,7 @@ fun DvnOutlinedDialog(
 }
 
 @Composable
-fun DvnDottedReceiptRow(label: String, value: String, valueColor: Color = LogScopeColors.Text) {
+fun DvnDottedReceiptRow(label: String, value: String, valueColor: Color = LogScopedColors.Text) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
         verticalAlignment = Alignment.Bottom,
@@ -534,7 +534,7 @@ fun DvnDottedReceiptRow(label: String, value: String, valueColor: Color = LogSco
         Text(
             label.uppercase(),
             style = MaterialTheme.typography.labelSmall,
-            color = LogScopeColors.Faint,
+            color = LogScopedColors.Faint,
             maxLines = 1,
             softWrap = false,
         )
@@ -542,7 +542,7 @@ fun DvnDottedReceiptRow(label: String, value: String, valueColor: Color = LogSco
             ".".repeat(48),
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.labelSmall,
-            color = LogScopeColors.Accent.copy(alpha = 0.28f),
+            color = LogScopedColors.Accent.copy(alpha = 0.28f),
             maxLines = 1,
         )
         Text(
@@ -564,7 +564,7 @@ fun BackIconButton(onClick: () -> Unit, description: String, modifier: Modifier 
         onClick = onClick,
         modifier = modifier.size(48.dp).semantics { this.contentDescription = description },
     ) {
-        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = null, tint = LogScopeColors.Text)
+        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = null, tint = LogScopedColors.Text)
     }
 }
 

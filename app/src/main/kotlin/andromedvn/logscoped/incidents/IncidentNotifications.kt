@@ -70,7 +70,7 @@ class IncidentNotificationDispatcher(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = Notification.Builder(application, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_logscope_notification)
+            .setSmallIcon(R.drawable.ic_logscoped_notification)
             .setContentTitle(content.title)
             .setContentText(content.text)
             .setContentIntent(pending)

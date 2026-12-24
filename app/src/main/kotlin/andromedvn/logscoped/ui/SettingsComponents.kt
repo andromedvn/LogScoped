@@ -39,8 +39,8 @@ fun SettingsTray(content: @Composable ColumnScope.() -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(DvnDimens.RadiusOuter))
-            .background(LogScopeColors.GroupTrayFill)
-            .border(1.dp, LogScopeColors.GroupTrayBorder, RoundedCornerShape(DvnDimens.RadiusOuter))
+            .background(LogScopedColors.GroupTrayFill)
+            .border(1.dp, LogScopedColors.GroupTrayBorder, RoundedCornerShape(DvnDimens.RadiusOuter))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         content = content,
@@ -55,17 +55,17 @@ fun SettingsActionItem(title: String, subtitle: String, onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(shape)
             .background(Color.Transparent)
-            .border(1.dp, LogScopeColors.Border, shape)
+            .border(1.dp, LogScopedColors.Border, shape)
             .clickable(
                 onClick = onClick,
                 interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(color = LogScopeColors.Accent),
+                indication = ripple(color = LogScopedColors.Accent),
             )
             .padding(DvnDimens.CardPad),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, color = LogScopeColors.Text, fontWeight = FontWeight.Bold)
-        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = LogScopeColors.Muted)
+        Text(title, style = MaterialTheme.typography.titleMedium, color = LogScopedColors.Text, fontWeight = FontWeight.Bold)
+        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = LogScopedColors.Muted)
     }
 }
 
@@ -83,15 +83,15 @@ fun SettingsToggleItem(
             .fillMaxWidth()
             .clip(shape)
             .background(Color.Transparent)
-            .border(1.dp, LogScopeColors.Border, shape)
+            .border(1.dp, LogScopedColors.Border, shape)
             .toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Switch)
             .padding(horizontal = DvnDimens.CardPad, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = LogScopeColors.Text, fontWeight = FontWeight.Bold)
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = LogScopeColors.Muted)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = LogScopedColors.Text, fontWeight = FontWeight.Bold)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = LogScopedColors.Muted)
         }
         if (useSquareTick) HatSquareToggle(checked) else DvnPillSwitch(checked)
     }

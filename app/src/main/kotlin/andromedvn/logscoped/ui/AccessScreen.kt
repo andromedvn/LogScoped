@@ -45,11 +45,11 @@ fun AccessErrorScreen(
     onUseAdb: () -> Unit,
     onBack: () -> Unit,
 ) {
-    val tone = if (permissionGranted) LogScopeColors.Success else LogScopeColors.Danger
+    val tone = if (permissionGranted) LogScopedColors.Success else LogScopedColors.Danger
     Column(
         Modifier
             .fillMaxSize()
-            .background(LogScopeColors.Background)
+            .background(LogScopedColors.Background)
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
@@ -57,7 +57,7 @@ fun AccessErrorScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         BackIconButton(onBack, "Back")
-        Text("ACCESS", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp), color = LogScopeColors.Accent)
+        Text("ACCESS", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp), color = LogScopedColors.Accent)
         Text("Capture access", style = MaterialTheme.typography.headlineMedium)
         AccessHero(
             icon = if (permissionGranted) Icons.Outlined.Shield else Icons.Outlined.Lock,
@@ -112,7 +112,7 @@ fun AdbHelpScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .background(LogScopeColors.Background)
+            .background(LogScopedColors.Background)
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
@@ -120,14 +120,14 @@ fun AdbHelpScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         BackIconButton(onBack, "Back to Shizuku setup")
-        Text("FALLBACK", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp), color = LogScopeColors.Accent)
+        Text("FALLBACK", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp), color = LogScopedColors.Accent)
         Text("ADB Grant", style = MaterialTheme.typography.headlineMedium)
         AccessHero(
             icon = Icons.Outlined.Terminal,
             pill = if (hasPermission) "READ_LOGS granted" else "Session limited",
             title = "ADB fallback",
             body = "Not equivalent to Shizuku. Android 13+ may pause capture when approval expires.",
-            tone = if (hasPermission) LogScopeColors.Success else LogScopeColors.Warning,
+            tone = if (hasPermission) LogScopedColors.Success else LogScopedColors.Warning,
             pulse = hasPermission,
         )
         SectionLabel("Command")
@@ -182,6 +182,6 @@ private fun AccessHero(
         }
         StatusPill(pill, tone, pulseDot = pulse)
         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        Text(body, style = MaterialTheme.typography.bodyMedium, color = LogScopeColors.Muted, textAlign = TextAlign.Center)
+        Text(body, style = MaterialTheme.typography.bodyMedium, color = LogScopedColors.Muted, textAlign = TextAlign.Center)
     }
 }

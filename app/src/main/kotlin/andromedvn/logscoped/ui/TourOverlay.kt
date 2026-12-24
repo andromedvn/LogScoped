@@ -74,9 +74,9 @@ fun TourStepOverlay(
     onSkip: () -> Unit,
     onTargetAction: (String) -> Unit,
 ) {
-    val primary = LogScopeColors.Accent
-    val bg = LogScopeColors.Background
-    val onSurface = LogScopeColors.Text
+    val primary = LogScopedColors.Accent
+    val bg = LogScopedColors.Background
+    val onSurface = LogScopedColors.Text
     val density = LocalDensity.current
     val insetPx = with(density) { 8.dp.toPx() }
     val radiusPx = with(density) { 16.dp.toPx() }

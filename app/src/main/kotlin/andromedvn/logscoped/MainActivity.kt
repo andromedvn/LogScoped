@@ -51,8 +51,8 @@ import andromedvn.logscoped.ui.IncidentDetailScreen
 import andromedvn.logscoped.ui.IncidentsScreen
 import andromedvn.logscoped.ui.InstalledAppsScreen
 import andromedvn.logscoped.ui.LiveFeedScreen
-import andromedvn.logscoped.ui.LogScopeColors
-import andromedvn.logscoped.ui.LogScopeTheme
+import andromedvn.logscoped.ui.LogScopedColors
+import andromedvn.logscoped.ui.LogScopedTheme
 import andromedvn.logscoped.ui.LogScopedSplashScreen
 import andromedvn.logscoped.ui.LogScopedTourSteps
 import andromedvn.logscoped.ui.OnboardingScreen
@@ -144,7 +144,7 @@ class MainActivity : ComponentActivity() {
         // Paint saved hex synchronously before setContent to avoid any gray flash.
         val savedHex = appSettings.seedHex()
         val savedMode = appSettings.themeMode()
-        LogScopeColors.applySeed(savedHex, savedMode)
+        LogScopedColors.applySeed(savedHex, savedMode)
         val initialBg = generateMonochromaticHexPalette(parseHexColor(savedHex) ?: 0xFFFF8000L).background.toInt()
         window.setBackgroundDrawable(ColorDrawable(initialBg))
 
@@ -195,13 +195,13 @@ class MainActivity : ComponentActivity() {
         handleIncidentLink(intent)
 
         setContent {
-            LogScopeTheme {
+            LogScopedTheme {
                 var splashComplete by rememberSaveable { mutableStateOf(false) }
                 var incidentCount by remember { mutableIntStateOf(0) }
                 var savedFileCount by remember { mutableIntStateOf(0) }
                 var storageUsedBytes by remember { mutableLongStateOf(0L) }
                 val reducedMotion = remember { isSystemAnimationDisabled() }
-                val app = application as LogScopeApp
+                val app = application as LogScopedApp
 
                 LaunchedEffect(Unit) {
                     while (true) {
@@ -394,8 +394,8 @@ class MainActivity : ComponentActivity() {
                                     appSettings.setVerboseDiagnostics(it)
                                     verboseDiagnostics.value = it
                                 },
-                                onExportDiagnostics = { exportDiagLauncher.launch("LogScope-diagnostics-${stamp()}.txt") },
-                                onExportCrashLogs = { exportCrashLauncher.launch("LogScope-crash-logs-${stamp()}.txt") },
+                                onExportDiagnostics = { exportDiagLauncher.launch("LogScoped-diagnostics-${stamp()}.txt") },
+                                onExportCrashLogs = { exportCrashLauncher.launch("LogScoped-crash-logs-${stamp()}.txt") },
                                 onClearDiagnostics = {
                                     LogScopedLogger.clearLogs(this@MainActivity)
                                     Toast.makeText(this@MainActivity, "Diagnostic logs cleared", Toast.LENGTH_SHORT).show()
@@ -451,7 +451,7 @@ class MainActivity : ComponentActivity() {
                                                 ?: installedApps.value.firstOrNull()
                                             if (first != null) {
                                                 selectedPackageName.value = first.packageName
-                                                (application as LogScopeApp).liveLogs.observe(first.packageName)
+                                                (application as LogScopedApp).liveLogs.observe(first.packageName)
                                             } else {
                                                 selectedPackageName.value = LiveLogRepository.GLOBAL_KEY
                                             }
@@ -499,7 +499,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        val app = application as LogScopeApp
+        val app = application as LogScopedApp
         if (backgroundMode.value == AppSettingsStore.BG_WHILE_OPEN &&
             app.recordingController.activeRecordings().isEmpty()
         ) {
@@ -544,7 +544,7 @@ class MainActivity : ComponentActivity() {
     private fun refreshInstalledApps() {
         Thread {
             val fresh = runCatching { PackageManagerAppSource(packageManager).listInstalled() }.getOrNull() ?: return@Thread
-            (application as LogScopeApp).registry.replaceAll(fresh)
+            (application as LogScopedApp).registry.replaceAll(fresh)
             runOnUiThread { installedApps.value = fresh }
         }.start()
     }
@@ -552,7 +552,7 @@ class MainActivity : ComponentActivity() {
     private fun handleIncidentLink(intent: Intent?) {
         val signature = intent?.getStringExtra(EXTRA_INCIDENT_SIGNATURE) ?: return
         Thread {
-            val group = (application as LogScopeApp).incidentStorage.getGroup(signature)
+            val group = (application as LogScopedApp).incidentStorage.getGroup(signature)
             runOnUiThread { group?.let(::openIncident) }
         }.start()
     }
@@ -564,17 +564,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun deleteAllHistory() {
-        Thread { (application as LogScopeApp).incidentStorage.deleteAll() }.start()
+        Thread { (application as LogScopedApp).incidentStorage.deleteAll() }.start()
     }
 
     private fun deleteAllSaved() {
-        runRecordingOperation { (application as LogScopeApp).recordingController.deleteAll() }
+        runRecordingOperation { (application as LogScopedApp).recordingController.deleteAll() }
     }
 
     private fun deleteSelectedIncident() {
         val group = selectedIncident.value ?: return
         Thread {
-            (application as LogScopeApp).incidentStorage.deleteGroup(group.signature)
+            (application as LogScopedApp).incidentStorage.deleteGroup(group.signature)
             runOnUiThread {
                 selectedIncident.value = null
                 selectedIncidentSig.value = null
@@ -586,7 +586,7 @@ class MainActivity : ComponentActivity() {
     private fun saveLogsSnapshot(targetKey: String, entries: List<AttributedLogEntry>, filter: LogFilter) {
         Thread {
             val result = runCatching {
-                (application as LogScopeApp).recordingController.saveSnapshot(
+                (application as LogScopedApp).recordingController.saveSnapshot(
                     packageName = targetKey,
                     entries = entries.map(AttributedLogEntry::entry),
                     filter = filter,
@@ -604,7 +604,7 @@ class MainActivity : ComponentActivity() {
 
     private fun startRecording(targetKey: String, filter: LogFilter, seeded: List<AttributedLogEntry>) {
         runRecordingOperation {
-            (application as LogScopeApp).recordingController.start(
+            (application as LogScopedApp).recordingController.start(
                 packageName = targetKey,
                 filter = filter,
                 initialEntries = seeded.map(AttributedLogEntry::entry),
@@ -613,11 +613,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun stopRecording(targetKey: String) {
-        runRecordingOperation { (application as LogScopeApp).recordingController.stop(targetKey) }
+        runRecordingOperation { (application as LogScopedApp).recordingController.stop(targetKey) }
     }
 
     private fun deleteRecording(id: String) {
-        runRecordingOperation { (application as LogScopeApp).recordingController.deleteRecording(id) }
+        runRecordingOperation { (application as LogScopedApp).recordingController.deleteRecording(id) }
     }
 
     private fun runRecordingOperation(operation: () -> Unit) {
@@ -638,13 +638,13 @@ class MainActivity : ComponentActivity() {
         appSettings.setSeedHex(value)
         val normalized = appSettings.seedHex()
         seedHex.value = normalized
-        LogScopeColors.applySeed(normalized, themeMode.value)
+        LogScopedColors.applySeed(normalized, themeMode.value)
     }
 
     private fun updateThemeMode(value: String) {
         appSettings.setThemeMode(value)
         themeMode.value = appSettings.themeMode()
-        LogScopeColors.applySeed(seedHex.value, themeMode.value)
+        LogScopedColors.applySeed(seedHex.value, themeMode.value)
     }
 
     private fun updateBackgroundMode(value: String) {
@@ -663,13 +663,13 @@ class MainActivity : ComponentActivity() {
     private fun updateBufferSize(value: Int) {
         appSettings.setBufferSize(value)
         bufferSize.intValue = appSettings.bufferSize()
-        (application as LogScopeApp).liveLogs.setMaxLinesPerApp(bufferSize.intValue)
+        (application as LogScopedApp).liveLogs.setMaxLinesPerApp(bufferSize.intValue)
     }
 
     private fun updateMaxRecordingMiB(value: Int) {
         appSettings.setMaxRecordingMiB(value)
         maxRecordingMiB.intValue = appSettings.maxRecordingMiB()
-        (application as LogScopeApp).recordingController.setMaxBytes(maxRecordingMiB.intValue.toLong() * 1024L * 1024L)
+        (application as LogScopedApp).recordingController.setMaxBytes(maxRecordingMiB.intValue.toLong() * 1024L * 1024L)
     }
 
     private fun updateCrashNotifications(value: Boolean) {
@@ -730,7 +730,7 @@ class MainActivity : ComponentActivity() {
 
     private fun openApp(app: AppIdentity) {
         if (!startCapture(backend.value)) return
-        (application as LogScopeApp).liveLogs.observe(app.packageName)
+        (application as LogScopedApp).liveLogs.observe(app.packageName)
         selectedPackageName.value = app.packageName
         screenName.value = RootScreen.FEED.name
     }

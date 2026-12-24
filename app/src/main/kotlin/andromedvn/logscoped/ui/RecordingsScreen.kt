@@ -136,7 +136,7 @@ fun RecordingsScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(LogScopeColors.Background).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(LogScopedColors.Background).statusBarsPadding()) {
         Column(Modifier.padding(horizontal = DvnDimens.Gutter, vertical = 12.dp)) {
             RootHeader("Saved", "Kept on this phone until you delete them")
             if (recordings.isNotEmpty()) {
@@ -178,18 +178,18 @@ fun RecordingsScreen(
                         else -> "Failed"
                     }
                     val stateColor = when (recording.state) {
-                        RecordingState.RECORDING -> LogScopeColors.Danger
-                        RecordingState.SAVED -> LogScopeColors.Success
-                        RecordingState.PARTIAL -> LogScopeColors.Warning
-                        RecordingState.FAILED -> LogScopeColors.Danger
+                        RecordingState.RECORDING -> LogScopedColors.Danger
+                        RecordingState.SAVED -> LogScopedColors.Success
+                        RecordingState.PARTIAL -> LogScopedColors.Warning
+                        RecordingState.FAILED -> LogScopedColors.Danger
                     }
                     val shape = RoundedCornerShape(DvnDimens.RadiusCard)
                     Column(
                         Modifier
                             .fillMaxWidth()
                             .clip(shape)
-                            .background(if (isRec) LogScopeColors.CardActiveFill else Color.Transparent)
-                            .border(if (isRec) 2.dp else 1.dp, if (isRec) LogScopeColors.Accent else LogScopeColors.Border, shape)
+                            .background(if (isRec) LogScopedColors.CardActiveFill else Color.Transparent)
+                            .border(if (isRec) 2.dp else 1.dp, if (isRec) LogScopedColors.Accent else LogScopedColors.Border, shape)
                             .padding(DvnDimens.CardPad),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
@@ -199,11 +199,11 @@ fun RecordingsScreen(
                                     modifier = Modifier
                                         .size(DvnDimens.IconWellSize)
                                         .clip(RoundedCornerShape(DvnDimens.RadiusWell))
-                                        .background(LogScopeColors.Accent.copy(alpha = 0.15f))
-                                        .border(1.dp, LogScopeColors.Border, RoundedCornerShape(DvnDimens.RadiusWell)),
+                                        .background(LogScopedColors.Accent.copy(alpha = 0.15f))
+                                        .border(1.dp, LogScopedColors.Border, RoundedCornerShape(DvnDimens.RadiusWell)),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Icon(Icons.Outlined.Dehaze, contentDescription = null, tint = LogScopeColors.Accent)
+                                    Icon(Icons.Outlined.Dehaze, contentDescription = null, tint = LogScopedColors.Accent)
                                 }
                             } else {
                                 PackageIcon(recording.packageName, appLabel)
@@ -213,7 +213,7 @@ fun RecordingsScreen(
                                 Text(
                                     if (isLiveAll) "All apps + system" else recording.packageName,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = LogScopeColors.Faint,
+                                    color = LogScopedColors.Faint,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -243,18 +243,18 @@ fun RecordingsScreen(
                                 onClick = { onStopRecording(recording.packageName) },
                                 critical = true,
                                 leadingIcon = Icons.Outlined.Stop,
-                                tone = LogScopeColors.Danger,
+                                tone = LogScopedColors.Danger,
                             )
                         } else {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 if (recording.state == RecordingState.SAVED || recording.state == RecordingState.PARTIAL) {
                                     TextButton(onClick = { exportZip = true; pendingExport = recording }) {
-                                        Text("Export", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Accent)
+                                        Text("Export", style = MaterialTheme.typography.labelMedium, color = LogScopedColors.Accent)
                                     }
                                 }
                                 Spacer(Modifier.weight(1f))
                                 TextButton(onClick = { pendingDelete = recording }) {
-                                    Text("Delete", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Danger)
+                                    Text("Delete", style = MaterialTheme.typography.labelMedium, color = LogScopedColors.Danger)
                                 }
                             }
                         }
@@ -280,13 +280,13 @@ fun RecordingsScreen(
                         Modifier
                             .weight(1f)
                             .clip(chipShape)
-                            .background(if (active) LogScopeColors.Accent.copy(alpha = 0.16f) else Color.Transparent)
-                            .border(if (active) 2.dp else 1.dp, if (active) LogScopeColors.Accent else LogScopeColors.Border, chipShape)
+                            .background(if (active) LogScopedColors.Accent.copy(alpha = 0.16f) else Color.Transparent)
+                            .border(if (active) 2.dp else 1.dp, if (active) LogScopedColors.Accent else LogScopedColors.Border, chipShape)
                             .clickable { exportZip = isZip }
                             .padding(vertical = 12.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(label, style = MaterialTheme.typography.labelMedium, color = if (active) LogScopeColors.Accent else LogScopeColors.Muted)
+                        Text(label, style = MaterialTheme.typography.labelMedium, color = if (active) LogScopedColors.Accent else LogScopedColors.Muted)
                     }
                 }
             }
@@ -310,7 +310,7 @@ fun RecordingsScreen(
                 leadingIcon = Icons.Outlined.Download,
             )
             TextButton(onClick = { pendingExport = null }, modifier = Modifier.fillMaxWidth()) {
-                Text("Cancel", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Muted)
+                Text("Cancel", style = MaterialTheme.typography.labelMedium, color = LogScopedColors.Muted)
             }
         }
     }
@@ -323,16 +323,16 @@ fun RecordingsScreen(
             Text(
                 "Removes ${recordingAppLabel(recording, apps)} (${formatLineCount(recording.lineCount)} lines · ${formatByteSize(recording.byteCount)}) from this phone.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = LogScopeColors.Muted,
+                color = LogScopedColors.Muted,
             )
             Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { pendingDelete = null }) { Text("Cancel", color = LogScopeColors.Muted) }
+                TextButton(onClick = { pendingDelete = null }) { Text("Cancel", color = LogScopedColors.Muted) }
                 TextButton(onClick = {
                     pendingDelete = null
                     onDelete(recording)
                 }) {
-                    Text("Delete", fontWeight = FontWeight.Bold, color = LogScopeColors.Danger)
+                    Text("Delete", fontWeight = FontWeight.Bold, color = LogScopedColors.Danger)
                 }
             }
         }

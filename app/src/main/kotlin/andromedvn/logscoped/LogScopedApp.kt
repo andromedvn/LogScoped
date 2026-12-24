@@ -20,7 +20,7 @@ import andromedvn.logscoped.ui.AppSettingsStore
 import andromedvn.logscoped.utils.LogScopedLogger
 import java.io.File
 
-class LogScopeApp : Application() {
+class LogScopedApp : Application() {
     lateinit var settings: AppSettingsStore
         private set
     lateinit var registry: PackageRegistry

@@ -66,7 +66,7 @@ fun LogScopedSplashScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(LogScopeColors.Background)
+            .background(LogScopedColors.Background)
             .semantics { contentDescription = "Log Scoped" },
         contentAlignment = Alignment.Center,
     ) {
@@ -101,7 +101,7 @@ private fun DrawScope.drawLockOnIcon(progress: SplashFrameProgress, geometry: Sp
         val arc = progress.arcs[index]
         if (arc.opacity <= 0f) return@forEachIndexed
         drawArc(
-            color = LogScopeColors.Accent.copy(alpha = arc.opacity),
+            color = LogScopedColors.Accent.copy(alpha = arc.opacity),
             startAngle = startDegrees + arc.rotationDegrees,
             sweepAngle = SplashGeometryValues.ArcSweepDegrees,
             useCenter = false,
@@ -123,7 +123,7 @@ private fun DrawScope.drawLockOnIcon(progress: SplashFrameProgress, geometry: Sp
         val direction = tick.direction
         val shift = Offset(direction.x * tickOffset, direction.y * tickOffset)
         drawLine(
-            color = LogScopeColors.Accent.copy(alpha = tickProgress.opacity),
+            color = LogScopedColors.Accent.copy(alpha = tickProgress.opacity),
             start = point(tick.startX, tick.startY) + shift,
             end = point(tick.endX, tick.endY) + shift,
             strokeWidth = tickStyle.width,
@@ -191,14 +191,14 @@ private fun DrawScope.drawLog(
 private fun DrawScope.drawPartialPath(path: Path, progress: Float, style: Stroke) {
     if (progress <= 0f) return
     if (progress >= 1f) {
-        drawPath(path, LogScopeColors.Accent, style = style)
+        drawPath(path, LogScopedColors.Accent, style = style)
         return
     }
     val measure = PathMeasure()
     measure.setPath(path, false)
     val partial = Path()
     measure.getSegment(0f, measure.length * progress, partial, true)
-    drawPath(partial, LogScopeColors.Accent, style = style)
+    drawPath(partial, LogScopedColors.Accent, style = style)
 }
 
 private object SplashViewport {

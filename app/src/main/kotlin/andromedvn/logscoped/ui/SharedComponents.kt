@@ -58,8 +58,8 @@ fun PackageIcon(packageName: String, label: String, modifier: Modifier = Modifie
             modifier = modifier
                 .size(size)
                 .clip(RoundedCornerShape(DvnDimens.RadiusWell))
-                .background(LogScopeColors.Accent.copy(alpha = 0.15f))
-                .border(1.dp, LogScopeColors.Border, RoundedCornerShape(DvnDimens.RadiusWell)),
+                .background(LogScopedColors.Accent.copy(alpha = 0.15f))
+                .border(1.dp, LogScopedColors.Border, RoundedCornerShape(DvnDimens.RadiusWell)),
             contentAlignment = Alignment.Center,
         ) {
             Image(
@@ -87,14 +87,14 @@ fun RootHeader(
                 Text(
                     kicker,
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
-                    color = LogScopeColors.Accent,
+                    color = LogScopedColors.Accent,
                     maxLines = 1,
                 )
                 brandAccessory()
             }
             Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 1)
             if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = LogScopeColors.Muted, maxLines = 1)
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = LogScopedColors.Muted, maxLines = 1)
             }
         }
         trailing()
@@ -109,13 +109,13 @@ fun EvidenceCard(text: String, muted: Boolean = false) {
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(DvnDimens.RadiusCard))
                 .background(Color.Transparent)
-                .border(1.dp, LogScopeColors.Border, RoundedCornerShape(DvnDimens.RadiusCard))
+                .border(1.dp, LogScopedColors.Border, RoundedCornerShape(DvnDimens.RadiusCard))
                 .padding(14.dp),
         ) {
             Text(
                 text,
                 style = MaterialTheme.typography.labelSmall.copy(lineHeight = 16.sp, fontWeight = FontWeight.Normal),
-                color = if (muted) LogScopeColors.Muted else LogScopeColors.Text,
+                color = if (muted) LogScopedColors.Muted else LogScopedColors.Text,
                 softWrap = true,
             )
         }
@@ -129,7 +129,7 @@ fun LedgerCard(rows: List<Pair<String, String>>) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(DvnDimens.RadiusCard))
             .background(Color.Transparent)
-            .border(1.dp, LogScopeColors.Border, RoundedCornerShape(DvnDimens.RadiusCard))
+            .border(1.dp, LogScopedColors.Border, RoundedCornerShape(DvnDimens.RadiusCard))
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -143,7 +143,7 @@ fun EmptyState(
     title: String,
     body: String,
     modifier: Modifier = Modifier,
-    tone: Color = LogScopeColors.Accent,
+    tone: Color = LogScopedColors.Accent,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
@@ -165,7 +165,7 @@ fun EmptyState(
         Spacer(Modifier.height(22.dp))
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
-        Text(body, style = MaterialTheme.typography.bodyMedium, color = LogScopeColors.Muted, textAlign = TextAlign.Center)
+        Text(body, style = MaterialTheme.typography.bodyMedium, color = LogScopedColors.Muted, textAlign = TextAlign.Center)
         if (actionLabel != null && onAction != null) {
             Spacer(Modifier.height(18.dp))
             Box(
@@ -202,8 +202,8 @@ fun DvnFloatingDock(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(50))
-                .background(LogScopeColors.Background)
-                .border(1.dp, LogScopeColors.Border, RoundedCornerShape(50))
+                .background(LogScopedColors.Background)
+                .border(1.dp, LogScopedColors.Border, RoundedCornerShape(50))
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -222,17 +222,17 @@ private fun DockItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val tint = if (selected) LogScopeColors.Accent else LogScopeColors.Faint
+    val tint = if (selected) LogScopedColors.Accent else LogScopedColors.Faint
     Row(
         modifier = modifier
             .heightIn(min = 44.dp)
             .clip(RoundedCornerShape(50))
-            .background(if (selected) LogScopeColors.Accent.copy(alpha = 0.16f) else Color.Transparent)
-            .then(if (selected) Modifier.border(1.6.dp, LogScopeColors.Accent, RoundedCornerShape(50)) else Modifier)
+            .background(if (selected) LogScopedColors.Accent.copy(alpha = 0.16f) else Color.Transparent)
+            .then(if (selected) Modifier.border(1.6.dp, LogScopedColors.Accent, RoundedCornerShape(50)) else Modifier)
             .clickable(
                 onClick = onClick,
                 interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(color = LogScopeColors.Accent),
+                indication = ripple(color = LogScopedColors.Accent),
             )
             .padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),

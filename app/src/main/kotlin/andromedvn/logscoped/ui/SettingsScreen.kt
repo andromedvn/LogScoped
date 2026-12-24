@@ -80,12 +80,12 @@ fun SettingsScreen(
     var showLicenses by remember { mutableStateOf(false) }
     val hexError = hexInput.isNotBlank() && parseHexColor(hexInput) == null
     val accessLabel = if (backend == AccessBackend.SHIZUKU) "Shizuku" else "ADB"
-    val accessTone = if (backend == AccessBackend.SHIZUKU) LogScopeColors.Success else LogScopeColors.Warning
+    val accessTone = if (backend == AccessBackend.SHIZUKU) LogScopedColors.Success else LogScopedColors.Warning
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(LogScopeColors.Background)
+            .background(LogScopedColors.Background)
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
@@ -93,7 +93,7 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         BackIconButton(onBack, "Back to Apps")
-        Text("APP CONFIGURATION", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp), color = LogScopeColors.Accent)
+        Text("APP CONFIGURATION", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp), color = LogScopedColors.Accent)
         Text("Settings", style = MaterialTheme.typography.headlineMedium)
 
         SettingsGroup("Appearance") {
@@ -103,15 +103,15 @@ fun SettingsScreen(
                         .fillMaxWidth()
                         .height(60.dp)
                         .clip(RoundedCornerShape(DvnDimens.RadiusCard))
-                        .background(LogScopeColors.Accent.copy(alpha = 0.05f))
-                        .border(1.dp, LogScopeColors.Border, RoundedCornerShape(DvnDimens.RadiusCard))
+                        .background(LogScopedColors.Accent.copy(alpha = 0.05f))
+                        .border(1.dp, LogScopedColors.Border, RoundedCornerShape(DvnDimens.RadiusCard))
                         .padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     StatusPill(accessLabel, accessTone)
                     Box(Modifier.width(96.dp)) { DvnHollowTube(0.64f) }
-                    Text(seedHex, style = MaterialTheme.typography.labelSmall, color = LogScopeColors.Accent)
+                    Text(seedHex, style = MaterialTheme.typography.labelSmall, color = LogScopedColors.Accent)
                 }
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -134,11 +134,11 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(DvnDimens.RadiusCard))
-                            .border(1.dp, LogScopeColors.Border, RoundedCornerShape(DvnDimens.RadiusCard))
+                            .border(1.dp, LogScopedColors.Border, RoundedCornerShape(DvnDimens.RadiusCard))
                             .padding(DvnDimens.CardPad),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text("CUSTOM HEX CODE", style = MaterialTheme.typography.labelSmall, color = LogScopeColors.Accent)
+                        Text("CUSTOM HEX CODE", style = MaterialTheme.typography.labelSmall, color = LogScopedColors.Accent)
                         OutlinedTextField(
                             value = hexInput,
                             onValueChange = { raw ->
@@ -151,15 +151,15 @@ fun SettingsScreen(
                             isError = hexError,
                             singleLine = true,
                             supportingText = {
-                                if (hexError) Text("Use 6 hex digits (for example #FF8000).", color = LogScopeColors.Danger)
+                                if (hexError) Text("Use 6 hex digits (for example #FF8000).", color = LogScopedColors.Danger)
                             },
                             shape = RoundedCornerShape(DvnDimens.RadiusCard),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = LogScopeColors.Accent,
-                                unfocusedBorderColor = LogScopeColors.Border,
-                                errorBorderColor = LogScopeColors.Danger,
-                                focusedTextColor = LogScopeColors.Text,
-                                unfocusedTextColor = LogScopeColors.Text,
+                                focusedBorderColor = LogScopedColors.Accent,
+                                unfocusedBorderColor = LogScopedColors.Border,
+                                errorBorderColor = LogScopedColors.Danger,
+                                focusedTextColor = LogScopedColors.Text,
+                                unfocusedTextColor = LogScopedColors.Text,
                             ),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -232,17 +232,17 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(DvnDimens.RadiusCard))
-                    .border(1.dp, LogScopeColors.Border, RoundedCornerShape(DvnDimens.RadiusCard))
+                    .border(1.dp, LogScopedColors.Border, RoundedCornerShape(DvnDimens.RadiusCard))
                     .padding(DvnDimens.CardPad),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 DvnDottedReceiptRow("Storage used", formatByteSize(storageUsedBytes))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(onClick = { confirmDeleteSaved = true }) {
-                        Text("Delete saved files", style = MaterialTheme.typography.labelSmall, color = LogScopeColors.Danger)
+                        Text("Delete saved files", style = MaterialTheme.typography.labelSmall, color = LogScopedColors.Danger)
                     }
                     TextButton(onClick = { confirmDeleteIncidents = true }) {
-                        Text("Delete incidents", style = MaterialTheme.typography.labelSmall, color = LogScopeColors.Danger)
+                        Text("Delete incidents", style = MaterialTheme.typography.labelSmall, color = LogScopedColors.Danger)
                     }
                 }
             }
@@ -256,7 +256,7 @@ fun SettingsScreen(
             Text(
                 "Log Scoped ${BuildConfig.VERSION_NAME}",
                 style = MaterialTheme.typography.labelSmall,
-                color = LogScopeColors.Faint,
+                color = LogScopedColors.Faint,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
             )
@@ -265,12 +265,12 @@ fun SettingsScreen(
 
     if (confirmDeleteSaved) {
         DvnOutlinedDialog(onDismissRequest = { confirmDeleteSaved = false }, title = "Delete saved files?") {
-            Text("Removes every saved log file and recording from this phone.", style = MaterialTheme.typography.bodyMedium, color = LogScopeColors.Muted)
+            Text("Removes every saved log file and recording from this phone.", style = MaterialTheme.typography.bodyMedium, color = LogScopedColors.Muted)
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { confirmDeleteSaved = false }) { Text("Cancel", color = LogScopeColors.Muted) }
+                TextButton(onClick = { confirmDeleteSaved = false }) { Text("Cancel", color = LogScopedColors.Muted) }
                 TextButton(onClick = { confirmDeleteSaved = false; onDeleteAllSaved() }) {
-                    Text("Delete", fontWeight = FontWeight.Bold, color = LogScopeColors.Danger)
+                    Text("Delete", fontWeight = FontWeight.Bold, color = LogScopedColors.Danger)
                 }
             }
         }
@@ -278,12 +278,12 @@ fun SettingsScreen(
 
     if (confirmDeleteIncidents) {
         DvnOutlinedDialog(onDismissRequest = { confirmDeleteIncidents = false }, title = "Delete all incidents?") {
-            Text("Removes every incident group and excerpt from this phone.", style = MaterialTheme.typography.bodyMedium, color = LogScopeColors.Muted)
+            Text("Removes every incident group and excerpt from this phone.", style = MaterialTheme.typography.bodyMedium, color = LogScopedColors.Muted)
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { confirmDeleteIncidents = false }) { Text("Cancel", color = LogScopeColors.Muted) }
+                TextButton(onClick = { confirmDeleteIncidents = false }) { Text("Cancel", color = LogScopedColors.Muted) }
                 TextButton(onClick = { confirmDeleteIncidents = false; onDeleteAllIncidents() }) {
-                    Text("Delete", fontWeight = FontWeight.Bold, color = LogScopeColors.Danger)
+                    Text("Delete", fontWeight = FontWeight.Bold, color = LogScopedColors.Danger)
                 }
             }
         }
@@ -294,10 +294,10 @@ fun SettingsScreen(
             Text(
                 "Log Scoped has no internet permission, no accounts, and no analytics. Logs, crashes, recordings, and settings stay inside private app storage until you export them.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = LogScopeColors.Muted,
+                color = LogScopedColors.Muted,
             )
             TextButton(onClick = { showPrivacy = false }, modifier = Modifier.fillMaxWidth()) {
-                Text("Close", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Accent)
+                Text("Close", style = MaterialTheme.typography.labelMedium, color = LogScopedColors.Accent)
             }
         }
     }
@@ -307,10 +307,10 @@ fun SettingsScreen(
             Text(
                 "Log Scoped is licensed under AGPL-3.0.\n\nBundled libraries:\n· AndroidX Compose, Activity, Room, WorkManager (Apache-2.0)\n· Kotlin stdlib & coroutines (Apache-2.0)\n· Shizuku API & provider 13.1.5 (MIT)",
                 style = MaterialTheme.typography.bodyMedium,
-                color = LogScopeColors.Muted,
+                color = LogScopedColors.Muted,
             )
             TextButton(onClick = { showLicenses = false }, modifier = Modifier.fillMaxWidth()) {
-                Text("Close", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Accent)
+                Text("Close", style = MaterialTheme.typography.labelMedium, color = LogScopedColors.Accent)
             }
         }
     }
@@ -328,12 +328,12 @@ private fun <T> SelectorCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(DvnDimens.RadiusCard))
-            .border(1.dp, LogScopeColors.Border, RoundedCornerShape(DvnDimens.RadiusCard))
+            .border(1.dp, LogScopedColors.Border, RoundedCornerShape(DvnDimens.RadiusCard))
             .padding(DvnDimens.CardPad),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = LogScopeColors.Muted)
+        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = LogScopedColors.Muted)
         HatPillSelector(options = options, selected = selected, onSelect = onSelect)
     }
 }
@@ -345,23 +345,23 @@ private fun ThemeOptionCard(title: String, subtitle: String, selected: Boolean, 
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (selected) LogScopeColors.CardActiveFill else Color.Transparent)
-            .border(if (selected) 2.dp else 1.dp, if (selected) LogScopeColors.Accent else LogScopeColors.Border, shape)
+            .background(if (selected) LogScopedColors.CardActiveFill else Color.Transparent)
+            .border(if (selected) 2.dp else 1.dp, if (selected) LogScopedColors.Accent else LogScopedColors.Border, shape)
             .clickable(onClick = onClick)
             .padding(DvnDimens.CardPad),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (selected) LogScopeColors.Accent else LogScopeColors.Text)
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = LogScopeColors.Muted)
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (selected) LogScopedColors.Accent else LogScopedColors.Text)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = LogScopedColors.Muted)
         }
         if (selected) {
             Box(
-                Modifier.size(22.dp).clip(CircleShape).border(1.5.dp, LogScopeColors.Accent, CircleShape),
+                Modifier.size(22.dp).clip(CircleShape).border(1.5.dp, LogScopedColors.Accent, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(14.dp), tint = LogScopeColors.Accent)
+                Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(14.dp), tint = LogScopedColors.Accent)
             }
         }
     }

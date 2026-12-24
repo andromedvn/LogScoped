@@ -193,7 +193,7 @@ fun LiveFeedScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .background(LogScopeColors.Background)
+            .background(LogScopedColors.Background)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),
@@ -206,7 +206,7 @@ fun LiveFeedScreen(
             Text(
                 if (isLiveAll) "LIVE LOGS" else "APP LOGS",
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
-                color = LogScopeColors.Accent,
+                color = LogScopedColors.Accent,
                 modifier = Modifier.weight(1f),
             )
             TextButton(
@@ -220,9 +220,9 @@ fun LiveFeedScreen(
                 },
                 modifier = Modifier.alpha(if (hasData) 1f else 0.38f),
             ) {
-                Icon(Icons.Outlined.CleaningServices, contentDescription = null, modifier = Modifier.size(15.dp), tint = LogScopeColors.Muted)
+                Icon(Icons.Outlined.CleaningServices, contentDescription = null, modifier = Modifier.size(15.dp), tint = LogScopedColors.Muted)
                 Spacer(Modifier.width(5.dp))
-                Text("Clear", style = MaterialTheme.typography.labelSmall, color = LogScopeColors.Muted)
+                Text("Clear", style = MaterialTheme.typography.labelSmall, color = LogScopedColors.Muted)
             }
         }
 
@@ -291,8 +291,8 @@ fun LiveFeedScreen(
                         .align(Alignment.BottomCenter)
                         .padding(bottom = 10.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(LogScopeColors.Background)
-                        .border(1.6.dp, LogScopeColors.Accent, RoundedCornerShape(50))
+                        .background(LogScopedColors.Background)
+                        .border(1.6.dp, LogScopedColors.Accent, RoundedCornerShape(50))
                         .clickable {
                             val snapshot = repository.entriesFor(targetKey)
                             val seq = repository.bufferStatsFor(targetKey).totalAccepted.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
@@ -304,11 +304,11 @@ fun LiveFeedScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
-                    Icon(Icons.Outlined.ArrowDownward, contentDescription = null, modifier = Modifier.size(13.dp), tint = LogScopeColors.Accent)
+                    Icon(Icons.Outlined.ArrowDownward, contentDescription = null, modifier = Modifier.size(13.dp), tint = LogScopedColors.Accent)
                     Text(
                         "${formatLineCount(viewState.backlog.toLong())} new · resume",
                         style = MaterialTheme.typography.labelSmall,
-                        color = LogScopeColors.Accent,
+                        color = LogScopedColors.Accent,
                     )
                 }
             }
@@ -319,13 +319,13 @@ fun LiveFeedScreen(
                         .align(Alignment.TopCenter)
                         .padding(top = 8.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(LogScopeColors.Background)
-                        .border(1.5.dp, LogScopeColors.Accent, RoundedCornerShape(50))
+                        .background(LogScopedColors.Background)
+                        .border(1.5.dp, LogScopedColors.Accent, RoundedCornerShape(50))
                         .padding(horizontal = 14.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text("Logs cleared", style = MaterialTheme.typography.labelSmall, color = LogScopeColors.Text)
+                    Text("Logs cleared", style = MaterialTheme.typography.labelSmall, color = LogScopedColors.Text)
                     Text(
                         "UNDO",
                         modifier = Modifier.clickable {
@@ -334,7 +334,7 @@ fun LiveFeedScreen(
                             clearedBackup = null
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        color = LogScopeColors.Accent,
+                        color = LogScopedColors.Accent,
                     )
                 }
             }
@@ -345,8 +345,8 @@ fun LiveFeedScreen(
                 .fillMaxWidth()
                 .padding(horizontal = DvnDimens.Gutter, vertical = 8.dp)
                 .clip(RoundedCornerShape(18.dp))
-                .background(LogScopeColors.Accent.copy(alpha = 0.03f))
-                .border(1.dp, LogScopeColors.Accent.copy(alpha = 0.38f), RoundedCornerShape(18.dp))
+                .background(LogScopedColors.Accent.copy(alpha = 0.03f))
+                .border(1.dp, LogScopedColors.Accent.copy(alpha = 0.38f), RoundedCornerShape(18.dp))
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -371,16 +371,16 @@ fun LiveFeedScreen(
                         })
                         CompactFilterChip("W+", isWarnPlus, {
                             filter = filter.copy(minimumLevel = LogLevel.WARNING, exactLevels = emptySet())
-                        }, tone = LogScopeColors.Warning)
+                        }, tone = LogScopedColors.Warning)
                         CompactFilterChip("Err", isErrOnly, {
                             filter = filter.copy(minimumLevel = LogLevel.VERBOSE, exactLevels = setOf(LogLevel.ERROR))
-                        }, tone = LogScopeColors.Danger)
+                        }, tone = LogScopedColors.Danger)
                         if (nextErrIndex >= 0) {
                             Box(
                                 modifier = Modifier
                                     .size(width = 34.dp, height = 32.dp)
                                     .clip(RoundedCornerShape(50))
-                                    .border(1.dp, LogScopeColors.Danger.copy(alpha = 0.45f), RoundedCornerShape(50))
+                                    .border(1.dp, LogScopedColors.Danger.copy(alpha = 0.45f), RoundedCornerShape(50))
                                     .clickable {
                                         viewState = viewState.pause()
                                         scope.launch { listState.animateScrollToItem(nextErrIndex) }
@@ -391,7 +391,7 @@ fun LiveFeedScreen(
                                 Icon(
                                     Icons.Outlined.ArrowDownward,
                                     contentDescription = null,
-                                    tint = LogScopeColors.Danger,
+                                    tint = LogScopedColors.Danger,
                                     modifier = Modifier.size(14.dp),
                                 )
                             }
@@ -435,9 +435,9 @@ fun LiveFeedScreen(
                             .size(44.dp)
                             .alpha(if (copyEnabled) 1f else 0.38f)
                             .clip(CircleShape)
-                            .border(1.dp, LogScopeColors.Border, CircleShape),
+                            .border(1.dp, LogScopedColors.Border, CircleShape),
                     ) {
-                        Icon(Icons.Outlined.ContentCopy, contentDescription = "Copy visible lines", tint = LogScopeColors.Text, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Outlined.ContentCopy, contentDescription = "Copy visible lines", tint = LogScopedColors.Text, modifier = Modifier.size(18.dp))
                     }
                     IconButton(
                         enabled = hasData,
@@ -456,12 +456,12 @@ fun LiveFeedScreen(
                             .size(44.dp)
                             .alpha(if (hasData) 1f else 0.38f)
                             .clip(CircleShape)
-                            .border(1.dp, LogScopeColors.Border, CircleShape),
+                            .border(1.dp, LogScopedColors.Border, CircleShape),
                     ) {
                         Icon(
                             if (viewState.paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
                             contentDescription = if (viewState.paused) "Resume" else "Pause",
-                            tint = LogScopeColors.Text,
+                            tint = LogScopedColors.Text,
                             modifier = Modifier.size(18.dp),
                         )
                     }
@@ -486,7 +486,7 @@ fun LiveFeedScreen(
                             text = "Record",
                             onClick = { onStartRecording(targetKey, filter, displayed) },
                             leadingIcon = Icons.Outlined.FiberManualRecord,
-                            tone = LogScopeColors.Accent,
+                            tone = LogScopedColors.Accent,
                             modifier = Modifier.weight(1f),
                         )
                     } else {
@@ -495,7 +495,7 @@ fun LiveFeedScreen(
                             onClick = { onStopRecording(targetKey) },
                             critical = true,
                             leadingIcon = Icons.Outlined.Stop,
-                            tone = LogScopeColors.Danger,
+                            tone = LogScopedColors.Danger,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -515,11 +515,11 @@ fun LiveFeedScreen(
 
         DvnOutlinedDialog(onDismissRequest = { showFilterModal = false }, title = "Filter logs") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("TAG", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp), color = LogScopeColors.Accent)
+                Text("TAG", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp), color = LogScopedColors.Accent)
                 Text(
                     if (filter.tag == null) "${availableTags.size} tags" else "Selected: ${filter.tag}",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal, letterSpacing = 0.sp),
-                    color = LogScopeColors.Faint,
+                    color = LogScopedColors.Faint,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(start = 12.dp),
@@ -537,7 +537,7 @@ fun LiveFeedScreen(
                     .fillMaxWidth()
                     .heightIn(max = 216.dp)
                     .clip(RoundedCornerShape(DvnDimens.RadiusCard))
-                    .border(1.dp, LogScopeColors.Border, RoundedCornerShape(DvnDimens.RadiusCard)),
+                    .border(1.dp, LogScopedColors.Border, RoundedCornerShape(DvnDimens.RadiusCard)),
             ) {
                 LazyColumn(
                     state = tagListState,
@@ -561,7 +561,7 @@ fun LiveFeedScreen(
                             Text(
                                 "No tags match.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = LogScopeColors.Faint,
+                                color = LogScopedColors.Faint,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
                             )
                         }
@@ -586,10 +586,10 @@ fun LiveFeedScreen(
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = { filter = LogFilter(); showFilterModal = false }) {
-                    Text("Reset", color = LogScopeColors.Muted)
+                    Text("Reset", color = LogScopedColors.Muted)
                 }
                 TextButton(onClick = { showFilterModal = false }) {
-                    Text("Done", color = LogScopeColors.Accent, fontWeight = FontWeight.Bold)
+                    Text("Done", color = LogScopedColors.Accent, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -608,7 +608,7 @@ fun LiveFeedScreen(
             Text(
                 "LOG DETAILS",
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-                color = LogScopeColors.Muted,
+                color = LogScopedColors.Muted,
             )
             Spacer(Modifier.height(8.dp))
             DvnDottedReceiptRow("Time", detailTimeFormat.format(Date(entry.epochSeconds * 1_000L + entry.nanosecond / 1_000_000L)))
@@ -639,10 +639,10 @@ fun LiveFeedScreen(
                     filter = filter.copy(tag = entry.tag)
                     pickedEntry = null
                 },
-                tone = LogScopeColors.Accent,
+                tone = LogScopedColors.Accent,
             )
             TextButton(onClick = { pickedEntry = null }, modifier = Modifier.fillMaxWidth()) {
-                Text("Close", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Muted)
+                Text("Close", style = MaterialTheme.typography.labelMedium, color = LogScopedColors.Muted)
             }
         }
     }
@@ -655,7 +655,7 @@ private fun TagOptionRow(label: String, selected: Boolean, onClick: () -> Unit) 
             .fillMaxWidth()
             .heightIn(min = 42.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) LogScopeColors.CardActiveFill else Color.Transparent)
+            .background(if (selected) LogScopedColors.CardActiveFill else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -668,7 +668,7 @@ private fun TagOptionRow(label: String, selected: Boolean, onClick: () -> Unit) 
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                 letterSpacing = 0.sp,
             ),
-            color = if (selected) LogScopeColors.Accent else LogScopeColors.Text,
+            color = if (selected) LogScopedColors.Accent else LogScopedColors.Text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -676,7 +676,7 @@ private fun TagOptionRow(label: String, selected: Boolean, onClick: () -> Unit) 
             Icon(
                 Icons.Outlined.Check,
                 contentDescription = "Selected",
-                tint = LogScopeColors.Accent,
+                tint = LogScopedColors.Accent,
                 modifier = Modifier.size(16.dp),
             )
         }
@@ -703,10 +703,10 @@ private fun FeedHeroCard(
     val shape = RoundedCornerShape(DvnDimens.RadiusCard)
     val hasLogs = bufferStats.lineCount > 0
     val pillColor = when {
-        isRec -> LogScopeColors.Danger
-        pausedForLowBattery || paused -> LogScopeColors.Warning
-        !hasLogs -> LogScopeColors.Info
-        else -> LogScopeColors.Success
+        isRec -> LogScopedColors.Danger
+        pausedForLowBattery || paused -> LogScopedColors.Warning
+        !hasLogs -> LogScopedColors.Info
+        else -> LogScopedColors.Success
     }
     val pillText = when {
         isRec -> "Recording"
@@ -721,8 +721,8 @@ private fun FeedHeroCard(
             .fillMaxWidth()
             .padding(horizontal = DvnDimens.Gutter, vertical = 4.dp)
             .clip(shape)
-            .background(if (isRec) LogScopeColors.CardActiveFill else Color.Transparent)
-            .border(if (isRec) 2.dp else 1.dp, if (isRec) LogScopeColors.Accent else LogScopeColors.Border, shape)
+            .background(if (isRec) LogScopedColors.CardActiveFill else Color.Transparent)
+            .border(if (isRec) 2.dp else 1.dp, if (isRec) LogScopedColors.Accent else LogScopedColors.Border, shape)
             .padding(DvnDimens.CardPad),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -734,11 +734,11 @@ private fun FeedHeroCard(
                     modifier = Modifier
                         .size(DvnDimens.IconWellSize)
                         .clip(RoundedCornerShape(DvnDimens.RadiusWell))
-                        .background(LogScopeColors.Accent.copy(alpha = 0.15f))
-                        .border(1.dp, LogScopeColors.Border, RoundedCornerShape(DvnDimens.RadiusWell)),
+                        .background(LogScopedColors.Accent.copy(alpha = 0.15f))
+                        .border(1.dp, LogScopedColors.Border, RoundedCornerShape(DvnDimens.RadiusWell)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Outlined.Dehaze, contentDescription = null, tint = LogScopeColors.Accent, modifier = Modifier.size(24.dp))
+                    Icon(Icons.Outlined.Dehaze, contentDescription = null, tint = LogScopedColors.Accent, modifier = Modifier.size(24.dp))
                 }
             }
             Column(Modifier.weight(1f)) {
@@ -755,7 +755,7 @@ private fun FeedHeroCard(
                         fontWeight = FontWeight.Normal,
                         letterSpacing = 0.sp,
                     ),
-                    color = LogScopeColors.Faint,
+                    color = LogScopedColors.Faint,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -767,7 +767,7 @@ private fun FeedHeroCard(
                 Text(
                     if (isRec) "RECORDING · ${formatElapsed(activeRecording!!.startedAt, nowMillis)}" else "MEMORY",
                     style = MaterialTheme.typography.labelSmall,
-                    color = LogScopeColors.Accent,
+                    color = LogScopedColors.Accent,
                     maxLines = 1,
                     softWrap = false,
                 )
@@ -775,7 +775,7 @@ private fun FeedHeroCard(
                     if (isRec) "${formatByteSize(activeRecording!!.byteCount)} / $maxRecordingMiB MiB"
                     else "${formatLineCount(bufferStats.lineCount.toLong())} / ${formatLineCount(bufferSizeLimit.toLong())} lines",
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
-                    color = LogScopeColors.Text,
+                    color = LogScopedColors.Text,
                     maxLines = 1,
                     softWrap = false,
                 )
@@ -817,7 +817,7 @@ private fun LogRow(
                 timeFormat.format(Date(entry.epochSeconds * 1_000L)),
                 modifier = Modifier.width(56.dp),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.sp),
-                color = LogScopeColors.Faint,
+                color = LogScopedColors.Faint,
                 maxLines = 1,
                 softWrap = false,
             )
@@ -842,7 +842,7 @@ private fun LogRow(
                         Text(
                             "[$appPrefix]",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Normal),
-                            color = LogScopeColors.Faint,
+                            color = LogScopedColors.Faint,
                             maxLines = 1,
                             softWrap = false,
                         )
@@ -851,7 +851,7 @@ private fun LogRow(
                         entry.tag,
                         modifier = Modifier.weight(1f, fill = false),
                         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.2.sp),
-                        color = LogScopeColors.Accent,
+                        color = LogScopedColors.Accent,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -860,35 +860,35 @@ private fun LogRow(
                         Text(
                             "[${entry.pid}:${entry.tid}]",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Normal),
-                            color = LogScopeColors.Faint,
+                            color = LogScopedColors.Faint,
                             maxLines = 1,
                             softWrap = false,
                         )
                     }
-                    if (showSharedBadge) CompactBadge("Shared", LogScopeColors.Warning)
-                    if (attributed.truncated) CompactBadge("Truncated", LogScopeColors.Warning)
+                    if (showSharedBadge) CompactBadge("Shared", LogScopedColors.Warning)
+                    if (attributed.truncated) CompactBadge("Truncated", LogScopedColors.Warning)
                 }
                 Text(
                     entry.message,
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal, lineHeight = 15.sp, letterSpacing = 0.sp),
-                    color = LogScopeColors.Text,
+                    color = LogScopedColors.Text,
                 )
             }
         }
         HorizontalDivider(
             modifier = Modifier.padding(horizontal = DvnDimens.Gutter),
             thickness = 0.5.dp,
-            color = LogScopeColors.Accent.copy(alpha = 0.14f),
+            color = LogScopedColors.Accent.copy(alpha = 0.14f),
         )
     }
 }
 
 private fun levelColor(level: LogLevel): Color = when (level) {
-    LogLevel.VERBOSE -> LogScopeColors.Faint
-    LogLevel.DEBUG -> LogScopeColors.Success
-    LogLevel.INFO -> LogScopeColors.Info
-    LogLevel.WARNING -> LogScopeColors.Warning
-    LogLevel.ERROR, LogLevel.FATAL, LogLevel.ASSERT -> LogScopeColors.Danger
+    LogLevel.VERBOSE -> LogScopedColors.Faint
+    LogLevel.DEBUG -> LogScopedColors.Success
+    LogLevel.INFO -> LogScopedColors.Info
+    LogLevel.WARNING -> LogScopedColors.Warning
+    LogLevel.ERROR, LogLevel.FATAL, LogLevel.ASSERT -> LogScopedColors.Danger
 }
 
 private fun levelName(level: LogLevel): String = when (level) {
