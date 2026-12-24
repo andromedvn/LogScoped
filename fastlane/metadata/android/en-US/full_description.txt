@@ -1,0 +1,11 @@
+Log Scoped reads Android's system log for the apps you choose, on your own phone, with nothing leaving the device.
+
+Pick an app from the installed list and read its recent log lines, or open Live to watch the combined stream. Filter by level, search tags, jump to the latest error, copy lines, or pause the feed while you read. Tap any line for time, level, app, PID, TID, and UID.
+
+Save the current buffer as a plain log, or start a recording that writes to a file with no time limit and a storage cap you set. Export plain logs or a ZIP that can include the device info you opt into.
+
+Crashes, ANRs, and native signals are grouped and saved locally so you can review them later. If the app itself ever stops, a red recovery screen offers the crash log and a clean restart.
+
+Access requires Shizuku (recommended) or an ADB READ_LOGS grant you run from a computer. Android 13 and later can pause the ADB grant path, so Shizuku is the steady option.
+
+Log Scoped has no internet permission, no accounts, and no analytics. Logs, crashes, recordings, and settings stay in the app's private storage until you export them. Free software under AGPL-3.0.

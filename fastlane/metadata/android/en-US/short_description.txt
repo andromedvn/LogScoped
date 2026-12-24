@@ -1,0 +1,1 @@
+Read another app's Android logs on your phone. Local, private, no internet.

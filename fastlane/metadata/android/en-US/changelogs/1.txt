@@ -1,0 +1,7 @@
+First release.
+
+- Per-app and combined log viewing with filters, tag search, and pause.
+- Shizuku capture with an ADB grant fallback.
+- Crash, ANR, and native signal grouping with local history.
+- File recording with no time limit and plain or ZIP export.
+- No internet permission. Everything stays on your phone.

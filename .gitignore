@@ -3,9 +3,18 @@
 .idea/
 *.iml
 local.properties
+key.properties
 **/build/
 .cxx/
 externalNativeBuild/
 captures/
+artifacts/
 *.jks
 *.keystore
+*.apk
+*.aab
+emulator-*.log
+emulator-*.png
+LOGSCOPE-AI-CONTEXT.md
+
+# docs/screenshots/ and fastlane/ are release assets: they are tracked on purpose.

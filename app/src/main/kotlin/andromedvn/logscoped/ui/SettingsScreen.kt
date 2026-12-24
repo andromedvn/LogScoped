@@ -1,0 +1,368 @@
+package andromedvn.logscoped.ui
+
+import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import andromedvn.logscoped.BuildConfig
+import andromedvn.logscoped.access.AccessBackend
+
+@Composable
+fun SettingsScreen(
+    backend: AccessBackend,
+    systemBufferInfo: String,
+    seedHex: String,
+    themeMode: String,
+    backgroundMode: String,
+    pauseOnLowBattery: Boolean,
+    bufferSize: Int,
+    maxRecordingMiB: Int,
+    crashNotifications: Boolean,
+    includeDeviceInfo: Boolean,
+    storageUsedBytes: Long,
+    onSeedHexChange: (String) -> Unit,
+    onThemeModeChange: (String) -> Unit,
+    onBackgroundModeChange: (String) -> Unit,
+    onPauseOnLowBatteryChange: (Boolean) -> Unit,
+    onBufferSizeChange: (Int) -> Unit,
+    onMaxRecordingMiBChange: (Int) -> Unit,
+    onCrashNotificationsChange: (Boolean) -> Unit,
+    onIncludeDeviceInfoChange: (Boolean) -> Unit,
+    onDeleteAllSaved: () -> Unit,
+    onDeleteAllIncidents: () -> Unit,
+    onReplayOnboarding: () -> Unit,
+    onReplayTour: () -> Unit,
+    onAccess: () -> Unit,
+    onBack: () -> Unit,
+) {
+    var hexInput by remember(seedHex) { mutableStateOf(seedHex) }
+    var confirmDeleteSaved by remember { mutableStateOf(false) }
+    var confirmDeleteIncidents by remember { mutableStateOf(false) }
+    var showPrivacy by remember { mutableStateOf(false) }
+    var showLicenses by remember { mutableStateOf(false) }
+    val hexError = hexInput.isNotBlank() && parseHexColor(hexInput) == null
+    val accessLabel = if (backend == AccessBackend.SHIZUKU) "Shizuku" else "ADB"
+    val accessTone = if (backend == AccessBackend.SHIZUKU) LogScopeColors.Success else LogScopeColors.Warning
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(LogScopeColors.Background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(DvnDimens.Gutter),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        BackIconButton(onBack, "Back to Apps")
+        Text("APP CONFIGURATION", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp), color = LogScopeColors.Accent)
+        Text("Settings", style = MaterialTheme.typography.headlineMedium)
+
+        SettingsGroup("Appearance") {
+            SettingsTray {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(60.dp)
+                        .clip(RoundedCornerShape(DvnDimens.RadiusCard))
+                        .background(LogScopeColors.Accent.copy(alpha = 0.05f))
+                        .border(1.dp, LogScopeColors.Border, RoundedCornerShape(DvnDimens.RadiusCard))
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    StatusPill(accessLabel, accessTone)
+                    Box(Modifier.width(96.dp)) { DvnHollowTube(0.64f) }
+                    Text(seedHex, style = MaterialTheme.typography.labelSmall, color = LogScopeColors.Accent)
+                }
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    ThemeOptionCard(
+                        title = "Dynamic Material",
+                        subtitle = "Extracts colors from system wallpaper.",
+                        selected = themeMode == AppSettingsStore.MODE_DYNAMIC,
+                        onClick = { onThemeModeChange(AppSettingsStore.MODE_DYNAMIC) },
+                    )
+                }
+                ThemeOptionCard(
+                    title = "Custom Material",
+                    subtitle = "Pick any accent hex code.",
+                    selected = themeMode != AppSettingsStore.MODE_DYNAMIC,
+                    onClick = { onThemeModeChange(AppSettingsStore.MODE_STATIC) },
+                )
+
+                if (themeMode != AppSettingsStore.MODE_DYNAMIC) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(DvnDimens.RadiusCard))
+                            .border(1.dp, LogScopeColors.Border, RoundedCornerShape(DvnDimens.RadiusCard))
+                            .padding(DvnDimens.CardPad),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text("CUSTOM HEX CODE", style = MaterialTheme.typography.labelSmall, color = LogScopeColors.Accent)
+                        OutlinedTextField(
+                            value = hexInput,
+                            onValueChange = { raw ->
+                                val normalized = if (raw.startsWith("#")) raw else "#${raw.replace("#", "")}"
+                                if (normalized.length <= 7) {
+                                    hexInput = normalized.uppercase()
+                                    if (parseHexColor(hexInput) != null) onSeedHexChange(hexInput)
+                                }
+                            },
+                            isError = hexError,
+                            singleLine = true,
+                            supportingText = {
+                                if (hexError) Text("Use 6 hex digits (for example #FF8000).", color = LogScopeColors.Danger)
+                            },
+                            shape = RoundedCornerShape(DvnDimens.RadiusCard),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = LogScopeColors.Accent,
+                                unfocusedBorderColor = LogScopeColors.Border,
+                                errorBorderColor = LogScopeColors.Danger,
+                                focusedTextColor = LogScopeColors.Text,
+                                unfocusedTextColor = LogScopeColors.Text,
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+
+        SettingsGroup("Capture") {
+            SelectorCard(
+                title = "Background capture",
+                subtitle = if (backgroundMode == AppSettingsStore.BG_ALWAYS_ON) {
+                    "Keeps a rolling memory buffer and saves crashes and ANRs while closed."
+                } else {
+                    "Zero background service. Reads Android's log buffer only while open."
+                },
+                options = listOf(
+                    "Always on" to AppSettingsStore.BG_ALWAYS_ON,
+                    "While open" to AppSettingsStore.BG_WHILE_OPEN,
+                ),
+                selected = backgroundMode,
+                onSelect = onBackgroundModeChange,
+            )
+            if (backgroundMode == AppSettingsStore.BG_ALWAYS_ON) {
+                SettingsToggleItem(
+                    title = "Pause on low battery",
+                    subtitle = "Stops background capture below 15% or in Battery Saver.",
+                    checked = pauseOnLowBattery,
+                    onCheckedChange = onPauseOnLowBatteryChange,
+                )
+            }
+            SelectorCard(
+                title = "Buffer size",
+                subtitle = "${formatLineCount(bufferSize.toLong())} lines per app in memory.",
+                options = AppSettingsStore.BUFFER_SIZE_OPTIONS.map { formatLineCount(it.toLong()) to it },
+                selected = bufferSize,
+                onSelect = onBufferSizeChange,
+            )
+            SelectorCard(
+                title = "Max recording size",
+                subtitle = "Stops and saves as partial at $maxRecordingMiB MiB.",
+                options = AppSettingsStore.RECORDING_CAP_OPTIONS_MIB.map { "${it}M" to it },
+                selected = maxRecordingMiB,
+                onSelect = onMaxRecordingMiBChange,
+            )
+        }
+
+        SettingsGroup("Notifications & exports") {
+            SettingsToggleItem(
+                title = "Crash & ANR notifications",
+                subtitle = "Private lockscreen alerts when a crash is saved.",
+                checked = crashNotifications,
+                onCheckedChange = onCrashNotificationsChange,
+            )
+            SettingsToggleItem(
+                title = "Include device info in ZIP",
+                subtitle = "Adds Android version, device model, and Log Scoped version.",
+                checked = includeDeviceInfo,
+                onCheckedChange = onIncludeDeviceInfoChange,
+            )
+        }
+
+        SettingsGroup("Access & storage") {
+            SettingsActionItem(
+                title = "Log access",
+                subtitle = "$accessLabel · system log buffer $systemBufferInfo",
+                onClick = onAccess,
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(DvnDimens.RadiusCard))
+                    .border(1.dp, LogScopeColors.Border, RoundedCornerShape(DvnDimens.RadiusCard))
+                    .padding(DvnDimens.CardPad),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DvnDottedReceiptRow("Storage used", formatByteSize(storageUsedBytes))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { confirmDeleteSaved = true }) {
+                        Text("Delete saved files", style = MaterialTheme.typography.labelSmall, color = LogScopeColors.Danger)
+                    }
+                    TextButton(onClick = { confirmDeleteIncidents = true }) {
+                        Text("Delete incidents", style = MaterialTheme.typography.labelSmall, color = LogScopeColors.Danger)
+                    }
+                }
+            }
+        }
+
+        SettingsGroup("About & help") {
+            SettingsActionItem("How Log Scoped Works", "Shows the onboarding screens again.", onReplayOnboarding)
+            SettingsActionItem("Tutorial", "Replay the 9-step tour guide.", onReplayTour)
+            SettingsActionItem("Privacy Policy", "Logs stay on this phone until you export them.") { showPrivacy = true }
+            SettingsActionItem("Open Source Licenses", "AndroidX, Compose, Room, WorkManager, Shizuku.") { showLicenses = true }
+            Text(
+                "Log Scoped ${BuildConfig.VERSION_NAME}",
+                style = MaterialTheme.typography.labelSmall,
+                color = LogScopeColors.Faint,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+            )
+        }
+    }
+
+    if (confirmDeleteSaved) {
+        DvnOutlinedDialog(onDismissRequest = { confirmDeleteSaved = false }, title = "Delete saved files?") {
+            Text("Removes every saved log file and recording from this phone.", style = MaterialTheme.typography.bodyMedium, color = LogScopeColors.Muted)
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = { confirmDeleteSaved = false }) { Text("Cancel", color = LogScopeColors.Muted) }
+                TextButton(onClick = { confirmDeleteSaved = false; onDeleteAllSaved() }) {
+                    Text("Delete", fontWeight = FontWeight.Bold, color = LogScopeColors.Danger)
+                }
+            }
+        }
+    }
+
+    if (confirmDeleteIncidents) {
+        DvnOutlinedDialog(onDismissRequest = { confirmDeleteIncidents = false }, title = "Delete all incidents?") {
+            Text("Removes every incident group and excerpt from this phone.", style = MaterialTheme.typography.bodyMedium, color = LogScopeColors.Muted)
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = { confirmDeleteIncidents = false }) { Text("Cancel", color = LogScopeColors.Muted) }
+                TextButton(onClick = { confirmDeleteIncidents = false; onDeleteAllIncidents() }) {
+                    Text("Delete", fontWeight = FontWeight.Bold, color = LogScopeColors.Danger)
+                }
+            }
+        }
+    }
+
+    if (showPrivacy) {
+        DvnOutlinedDialog(onDismissRequest = { showPrivacy = false }, title = "Privacy Policy") {
+            Text(
+                "Log Scoped has no internet permission, no accounts, and no analytics. Logs, crashes, recordings, and settings stay inside private app storage until you export them.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = LogScopeColors.Muted,
+            )
+            TextButton(onClick = { showPrivacy = false }, modifier = Modifier.fillMaxWidth()) {
+                Text("Close", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Accent)
+            }
+        }
+    }
+
+    if (showLicenses) {
+        DvnOutlinedDialog(onDismissRequest = { showLicenses = false }, title = "Open Source Licenses") {
+            Text(
+                "Log Scoped is licensed under AGPL-3.0.\n\nBundled libraries:\n· AndroidX Compose, Activity, Room, WorkManager (Apache-2.0)\n· Kotlin stdlib & coroutines (Apache-2.0)\n· Shizuku API & provider 13.1.5 (MIT)",
+                style = MaterialTheme.typography.bodyMedium,
+                color = LogScopeColors.Muted,
+            )
+            TextButton(onClick = { showLicenses = false }, modifier = Modifier.fillMaxWidth()) {
+                Text("Close", style = MaterialTheme.typography.labelMedium, color = LogScopeColors.Accent)
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> SelectorCard(
+    title: String,
+    subtitle: String,
+    options: List<Pair<String, T>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(DvnDimens.RadiusCard))
+            .border(1.dp, LogScopeColors.Border, RoundedCornerShape(DvnDimens.RadiusCard))
+            .padding(DvnDimens.CardPad),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = LogScopeColors.Muted)
+        HatPillSelector(options = options, selected = selected, onSelect = onSelect)
+    }
+}
+
+@Composable
+private fun ThemeOptionCard(title: String, subtitle: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(DvnDimens.RadiusCard)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (selected) LogScopeColors.CardActiveFill else Color.Transparent)
+            .border(if (selected) 2.dp else 1.dp, if (selected) LogScopeColors.Accent else LogScopeColors.Border, shape)
+            .clickable(onClick = onClick)
+            .padding(DvnDimens.CardPad),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (selected) LogScopeColors.Accent else LogScopeColors.Text)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = LogScopeColors.Muted)
+        }
+        if (selected) {
+            Box(
+                Modifier.size(22.dp).clip(CircleShape).border(1.5.dp, LogScopeColors.Accent, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(14.dp), tint = LogScopeColors.Accent)
+            }
+        }
+    }
+}

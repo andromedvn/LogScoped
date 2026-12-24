@@ -1,0 +1,104 @@
+name: Release
+
+# Tag push (v*) -> signed release APK -> GitHub Release with notes from CHANGELOG.md.
+# The signing key never lives in the repo: it arrives as repo secrets.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      # A tag must never publish ahead of CI. These gates live in the release job
+      # so a failure stops publication.
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest :app:testReleaseUnitTest --max-workers=2
+
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > logscoped-release.jks
+          cat > key.properties <<EOF
+          storeFile=logscoped-release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+
+      - name: Build signed release APK
+        run: ./gradlew :app:assembleRelease --max-workers=2
+
+      - name: Permission guard (release APK)
+        run: |
+          AAPT="$(ls "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -1)"
+          APK="app/build/outputs/apk/release/app-release.apk"
+          "$AAPT" dump permissions "$APK"
+          FORBIDDEN="android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE android.permission.RECEIVE_BOOT_COMPLETED"
+          for perm in $FORBIDDEN; do
+            if "$AAPT" dump permissions "$APK" | grep -q "$perm"; then
+              echo "::error::Release APK contains forbidden permission: $perm"
+              exit 1
+            fi
+          done
+          echo "Permission guard passed."
+
+      - name: Publish GitHub Release
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          # The asset name is part of the publication contract.
+          NAMED="LogScoped-${TAG#v}.apk"
+          cp "$APK" "$NAMED"
+          APK="$NAMED"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          version = os.environ["TAG"].removeprefix("v")
+          changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          marker = f"## [{version}]"
+          start = changelog.find(marker)
+          if start < 0:
+              raise SystemExit(f"No changelog section found for {version}")
+          section = changelog[start:]
+          next_release = section.find("\n## [", len(marker))
+          if next_release >= 0:
+              section = section[:next_release]
+          section += (
+              "\n\n## Install\n"
+              "Install directly over an existing Log Scoped install and keep your data.\n"
+          )
+          Path("release-notes.md").write_text(section, encoding="utf-8")
+          PY
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes.md
+          else
+            gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" \
+              --title "Log Scoped $TAG" \
+              --notes-file release-notes.md
+          fi

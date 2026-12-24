@@ -1,0 +1,4 @@
+storeFile=logscoped-release.jks
+storePassword=CHANGE_ME
+keyAlias=logscoped
+keyPassword=CHANGE_ME

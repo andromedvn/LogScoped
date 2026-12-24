@@ -1,3 +1,6 @@
+import org.gradle.api.GradleException
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     kotlin("android")
@@ -5,11 +8,28 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val hasReleaseKey = keystoreProperties.getProperty("storeFile") != null
+val allowDebugSignedRelease = (project.findProperty("allowDebugSignedRelease") as? String) == "true"
+val isReleaseTask = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+
+if (!hasReleaseKey && isReleaseTask && !allowDebugSignedRelease) {
+    throw GradleException(
+        "Release build requested but key.properties is missing. " +
+            "A debug-signed release APK cannot be updated later (INSTALL_FAILED_UPDATE_INCOMPATIBLE). " +
+            "Create logscoped-release.jks and key.properties (see RELEASE.md), or pass " +
+            "-PallowDebugSignedRelease=true for CI and verification builds only."
+    )
+}
+
 android {
-    namespace = "andromedvn.logscope"
+    namespace = "andromedvn.logscoped"
     compileSdk = 36
     defaultConfig {
-        applicationId = "andromedvn.logscope"
+        applicationId = "andromedvn.logscoped"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
@@ -19,6 +39,18 @@ android {
         buildConfig = true
         compose = true
     }
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                enableV1Signing = true
+                enableV2Signing = true
+            }
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -27,7 +59,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // Intentionally unsigned until the owner creates a separate release key.
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
     }
     compileOptions {
