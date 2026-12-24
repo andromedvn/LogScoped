@@ -1,6 +1,7 @@
 package andromedvn.logscoped.ui
 
 import android.os.Build
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,12 +39,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import andromedvn.logscoped.BuildConfig
 import andromedvn.logscoped.access.AccessBackend
+import andromedvn.logscoped.utils.SPONSOR_URL
+import andromedvn.logscoped.utils.openExternalWebLink
 
 @Composable
 fun SettingsScreen(
@@ -73,6 +77,7 @@ fun SettingsScreen(
     onAccess: () -> Unit,
     onBack: () -> Unit,
 ) {
+    val context = LocalContext.current
     var hexInput by remember(seedHex) { mutableStateOf(seedHex) }
     var confirmDeleteSaved by remember { mutableStateOf(false) }
     var confirmDeleteIncidents by remember { mutableStateOf(false) }
@@ -248,7 +253,26 @@ fun SettingsScreen(
             }
         }
 
+        SettingsGroup("Support") {
+            SettingsActionItem(
+                title = "Support Development",
+                subtitle = "Log Scoped is free and has no ads or subscriptions. Support keeps one developer building full-time.",
+                onClick = {
+                    if (!context.openExternalWebLink(SPONSOR_URL)) {
+                        Toast.makeText(context, "No browser available", Toast.LENGTH_SHORT).show()
+                    }
+                },
+            )
+        }
+
         SettingsGroup("About & help") {
+            Text(
+                "Per-app Android logcat viewer using Shizuku or ADB. Offline, no internet permission.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = LogScopedColors.Muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+            )
             SettingsActionItem("How Log Scoped Works", "Shows the onboarding screens again.", onReplayOnboarding)
             SettingsActionItem("Tutorial", "Replay the 9-step tour guide.", onReplayTour)
             SettingsActionItem("Privacy Policy", "Logs stay on this phone until you export them.") { showPrivacy = true }
