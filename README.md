@@ -6,16 +6,17 @@
 
 # Log Scoped
 
-*Per-app Android logs on this phone. Locally. Privately. Offline.*
+*Per-app Android logcat viewer using Shizuku or ADB. Offline, no internet permission.*
 
 <br/>
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-orange.svg?style=flat-square)](https://www.gnu.org/licenses/agpl-3.0) [![Android](https://img.shields.io/badge/Platform-Android_8.0%2B-orange.svg?style=flat-square&logo=android&logoColor=white)](https://developer.android.com) [![Kotlin](https://img.shields.io/badge/Language-Kotlin-orange.svg?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org) [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack_Compose-orange.svg?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![No Internet](https://img.shields.io/badge/Internet_Permission-NONE-brightgreen.svg?style=flat-square)](PRIVACY.md) [![No Tracking](https://img.shields.io/badge/Tracking-ZERO-brightgreen.svg?style=flat-square)](PRIVACY.md) [![No Cloud](https://img.shields.io/badge/Cloud-NONE-brightgreen.svg?style=flat-square)](PRIVACY.md) [![Releases](https://img.shields.io/badge/Releases-GitHub-brightgreen.svg?style=flat-square)](../../releases)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support_Development-FF5E5B.svg?style=flat-square&logo=kofi&logoColor=white)](https://ko-fi.com/andromedvn)
 
 <br/>
 
-<!-- Support line placeholder: owner decides whether to include a ko-fi.com/andromedvn line like HAT. -->
+Log Scoped will always be free with no ads and no locked features. If it's been useful to you, your support is what keeps the updates and more projects coming: **[ko-fi.com/andromedvn](https://ko-fi.com/andromedvn)**, or alternatively tell a friend.
 
 <br/>
 
