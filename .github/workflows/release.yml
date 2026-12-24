@@ -93,7 +93,7 @@ jobs:
               section = section[:next_release]
           section += (
               "\n\n## Install\n"
-              "Install directly over an existing Log Scoped install and keep your data.\n"
+              "Install the APK. Updating over an existing install keeps your data.\n"
           )
           Path("release-notes.md").write_text(section, encoding="utf-8")
           PY
