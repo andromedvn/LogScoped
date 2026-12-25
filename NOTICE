@@ -8,6 +8,6 @@ LogScoped is implemented independently. LogFox and other upstream projects are
 used only for behavior/architecture research; no LogFox implementation code or
 assets are included.
 
-Any implementation adapted from HAT will retain its applicable copyright and
-license notices and will identify the modification in the affected source file
-and repository history. Private HAT design documents are not distributed here.
+LogScoped is an independent implementation inspired by the design conventions
+of HAT, the owner's other app. It contains no HAT source code, and no private
+HAT design documents are distributed here.

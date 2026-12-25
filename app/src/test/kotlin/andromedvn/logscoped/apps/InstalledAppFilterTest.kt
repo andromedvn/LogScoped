@@ -25,12 +25,4 @@ class InstalledAppFilterTest {
         assertEquals(listOf("Beta"), filterInstalledApps(apps, "beta", AppTypeFilter.SYSTEM).map(AppIdentity::label))
         assertEquals(emptyList(), filterInstalledApps(apps, "notes", AppTypeFilter.SYSTEM))
     }
-
-    @Test
-    fun `active filter lists every active package and no others`() {
-        val active = setOf("z.app", "b.app")
-        assertEquals(listOf("Beta", "Zebra"), filterInstalledApps(apps, "", AppTypeFilter.ACTIVE, active).map(AppIdentity::label))
-        assertEquals(listOf("Zebra"), filterInstalledApps(apps, "z.app", AppTypeFilter.ACTIVE, active).map(AppIdentity::label))
-        assertEquals(emptyList(), filterInstalledApps(apps, "", AppTypeFilter.ACTIVE))
-    }
 }

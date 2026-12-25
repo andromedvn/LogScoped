@@ -92,7 +92,7 @@ fun InstalledAppsScreen(
         scope.launch { listState.scrollToItem(0) }
     }
 
-    val visibleApps = filterInstalledApps(apps, query, selectedType, activePackages)
+    val visibleApps = filterInstalledApps(apps, query, selectedType)
         .sortedWith(compareByDescending<AppIdentity> { it.packageName in activePackages }.thenBy(AppIdentity::label))
 
     Column(Modifier.fillMaxSize().background(LogScopedColors.Background).statusBarsPadding()) {

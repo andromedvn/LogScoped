@@ -18,5 +18,6 @@ https://developer.android.com/jetpack/androidx and https://github.com/JetBrains/
 Shizuku source: https://github.com/RikkaApps/Shizuku-API .
 
 No LogFox implementation code, regular expressions, resources, icons, fonts, or
-other assets are included. HAT private design documents and HAT implementation
-source are not included; LogScoped has its own theme and components.
+other assets are included. LogScoped is an independent implementation inspired
+by the design conventions of HAT, the owner's other app. It contains no HAT
+source code, and no private HAT design documents are included.

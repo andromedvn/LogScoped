@@ -128,6 +128,7 @@ class MainActivity : ComponentActivity() {
             if (currentScreen() == RootScreen.ONBOARDING) {
                 if (grantResult == PackageManager.PERMISSION_GRANTED) {
                     backend.value = AccessBackend.SHIZUKU
+                    appSettings.setAccessBackend(AccessBackend.SHIZUKU.preference)
                     startCapture(AccessBackend.SHIZUKU)
                 }
             } else {
@@ -158,6 +159,7 @@ class MainActivity : ComponentActivity() {
             backend.value = AccessBackend.fromPreference(savedInstanceState.getString(STATE_BACKEND))
             onboardingReviewMode.value = savedInstanceState.getBoolean(STATE_REVIEW, false)
         } else {
+            backend.value = AccessBackend.fromPreference(appSettings.accessBackend())
             if (!appSettings.hasSeenOnboarding()) {
                 screenName.value = RootScreen.ONBOARDING.name
             } else if (!startCapture(backend.value)) {
@@ -247,6 +249,7 @@ class MainActivity : ComponentActivity() {
                                 onRequestShizuku = ::requestShizuku,
                                 onBackendSelected = { selected ->
                                     backend.value = selected
+                                    appSettings.setAccessBackend(selected.preference)
                                     startCapture(selected)
                                 },
                                 onComplete = { launchTour ->
@@ -409,6 +412,7 @@ class MainActivity : ComponentActivity() {
                                 onRequestPermission = ::requestShizuku,
                                 onUseAdb = {
                                     backend.value = AccessBackend.ADB
+                                    appSettings.setAccessBackend(AccessBackend.ADB.preference)
                                     screenName.value = if (startCapture(AccessBackend.ADB)) RootScreen.APPS.name else RootScreen.ADB_HELP.name
                                 },
                                 onBack = {
@@ -423,6 +427,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onBack = {
                                     backend.value = AccessBackend.SHIZUKU
+                                    appSettings.setAccessBackend(AccessBackend.SHIZUKU.preference)
                                     screenName.value = RootScreen.ACCESS.name
                                 },
                             )

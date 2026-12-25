@@ -8,7 +8,7 @@ Never reuse the HAT key. Run this from the repository root:
 keytool -genkeypair -v -keystore logscoped-release.jks -alias logscoped -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Log Scoped, OU=andromedvn, O=Log Scoped"
 ```
 
-Back up `logscoped-release.jks` and both passwords in two offline places. Losing the key means no ever update for existing installs.
+Back up `logscoped-release.jks` and both passwords in two offline places. Losing the key means you can never update existing installs.
 
 ## 2. Add key.properties (never commit it)
 
@@ -38,3 +38,18 @@ Put the real SHA-256 fingerprint of the release certificate into `README.md`, th
 ## 6. CI
 
 `.github/workflows/ci.yml` runs the full gate with `-PallowDebugSignedRelease=true` on every push to `main` and every pull request, then fails if the release APK gains `INTERNET`, `ACCESS_NETWORK_STATE`, or `RECEIVE_BOOT_COMPLETED`.
+
+## 7. Automated GitHub Release (`release.yml`)
+
+`.github/workflows/release.yml` publishes a signed release automatically. Push a tag starting with `v` (for example `v0.1.0`) and the workflow runs unit tests, builds the signed release APK, checks the permission list, and creates a GitHub Release with the APK named `LogScoped-<version>.apk`. Release notes are parsed from the matching `## [version]` section of `CHANGELOG.md`.
+
+The workflow needs four repository secrets (Settings, then Secrets and variables, then Actions):
+
+| Secret | Holds |
+|---|---|
+| `RELEASE_KEYSTORE_BASE64` | The keystore file, base64 encoded |
+| `RELEASE_KEYSTORE_PASSWORD` | The keystore (store) password |
+| `RELEASE_KEY_ALIAS` | The signing key alias (`logscoped`) |
+| `RELEASE_KEY_PASSWORD` | The key password |
+
+The signing key itself never lives in the repository. If any check fails, the release is not published.

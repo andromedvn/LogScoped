@@ -177,8 +177,7 @@ fun LiveFeedScreen(
             activeRecording = recordingController.activeRecording(targetKey)
             availableTags = data.second
             bufferStats = data.third
-            val monotonic = data.third.totalAccepted.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-            viewState = viewState.onSnapshot(monotonic.toLong())
+            viewState = viewState.onSnapshot(data.third.totalAccepted)
             if (!viewState.paused) displayed = data.first
             delay(400)
         }
@@ -295,10 +294,10 @@ fun LiveFeedScreen(
                         .border(1.6.dp, LogScopedColors.Accent, RoundedCornerShape(50))
                         .clickable {
                             val snapshot = repository.entriesFor(targetKey)
-                            val seq = repository.bufferStatsFor(targetKey).totalAccepted.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                            val seq = repository.bufferStatsFor(targetKey).totalAccepted
                             userScrolled = false
                             displayed = snapshot
-                            viewState = viewState.resume(seq.toLong())
+                            viewState = viewState.resume(seq)
                         }
                         .padding(horizontal = 14.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -444,10 +443,10 @@ fun LiveFeedScreen(
                         onClick = {
                             if (viewState.paused) {
                                 val snapshot = repository.entriesFor(targetKey)
-                                val seq = repository.bufferStatsFor(targetKey).totalAccepted.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                                val seq = repository.bufferStatsFor(targetKey).totalAccepted
                                 userScrolled = false
                                 displayed = snapshot
-                                viewState = viewState.resume(seq.toLong())
+                                viewState = viewState.resume(seq)
                             } else {
                                 viewState = viewState.pause()
                             }

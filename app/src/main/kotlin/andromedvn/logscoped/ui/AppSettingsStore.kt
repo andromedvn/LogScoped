@@ -1,6 +1,7 @@
 package andromedvn.logscoped.ui
 
 import android.content.Context
+import andromedvn.logscoped.access.AccessBackend
 import androidx.core.content.edit
 
 class AppSettingsStore(
@@ -64,6 +65,14 @@ class AppSettingsStore(
         if (value == BG_ALWAYS_ON || value == BG_WHILE_OPEN) stringWriter(KEY_BACKGROUND_MODE, value)
     }
 
+    fun accessBackend(): String = stringReader(KEY_ACCESS_BACKEND, AccessBackend.SHIZUKU.preference)
+
+    fun setAccessBackend(value: String) {
+        if (value == AccessBackend.SHIZUKU.preference || value == AccessBackend.ADB.preference) {
+            stringWriter(KEY_ACCESS_BACKEND, value)
+        }
+    }
+
     fun pauseOnLowBattery(): Boolean = reader(KEY_PAUSE_LOW_BATTERY, true)
     fun setPauseOnLowBattery(value: Boolean) = writer(KEY_PAUSE_LOW_BATTERY, value)
 
@@ -115,6 +124,7 @@ class AppSettingsStore(
         private const val KEY_SEED_HEX = "seed_hex"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_BACKGROUND_MODE = "background_mode"
+        private const val KEY_ACCESS_BACKEND = "access_backend"
         private const val KEY_PAUSE_LOW_BATTERY = "pause_on_low_battery"
         private const val KEY_BUFFER_SIZE = "buffer_size_lines"
         private const val KEY_MAX_RECORDING_MIB = "max_recording_mib"

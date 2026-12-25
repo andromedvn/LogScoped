@@ -53,7 +53,7 @@ class LogScopedApp : Application() {
             registry = registry,
             maxLinesPerApp = settings.bufferSize(),
             maxObservedApps = 30,
-            autoBufferAllApps = false,
+            autoBufferAllApps = true,
             maxTotalBytes = 16 * 1024 * 1024,
         )
         val snapshot = File(filesDir, "installed-packages-v1.tsv")

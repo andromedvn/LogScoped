@@ -256,7 +256,7 @@ fun SettingsScreen(
         SettingsGroup("Support") {
             SettingsActionItem(
                 title = "Support Development",
-                subtitle = "Log Scoped is free and has no ads or subscriptions. Support keeps one developer building full-time.",
+                subtitle = "Log Scoped is free and has no ads or subscriptions. Support helps cover time spent maintaining and building new apps.",
                 onClick = {
                     if (!context.openExternalWebLink(SPONSOR_URL)) {
                         Toast.makeText(context, "No browser available", Toast.LENGTH_SHORT).show()

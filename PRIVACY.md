@@ -12,8 +12,8 @@ Log Scoped reads `logcat` output for the apps you pick. Reading happens through 
 
 Everything below lives in the app's private storage (`/data/data/andromedvn.logscoped/`):
 
-- `files/installed-packages-v1.tsv`: cached package name, UID, label, and system flag.
-- In-memory buffers: recent log lines per app, RAM only, nothing written until you save or record.
+- `files/installed-packages-v1.tsv`: cached UID and package name mapping only (no app labels or system flags).
+- In-memory buffers: recent log lines per app, RAM only. `Always on` capture keeps recent lines for active apps (up to 30 apps / 16 MiB total RAM) and for the combined Live logs stream. Nothing is written to storage until you save or record.
 - `databases/incidents.db`: crash and ANR groups and occurrence records (Room).
 - `files/occurrences/<uuid>.log`: one excerpt file per saved incident occurrence.
 - `files/recordings/<id>.log` and `<id>.meta`: file recordings and their metadata.
@@ -30,7 +30,7 @@ Exact output of `aapt dump permissions` on the release build:
 | Permission | Source | Why it is there |
 |---|---|---|
 | `QUERY_ALL_PACKAGES` | app manifest | The installed-app picker is the product's core purpose. |
-| `READ_LOGS` | app manifest | Required to read `logcat`. Granted only through Shizuku or an ADB grant you run yourself. |
+| `READ_LOGS` | app manifest | Used only by the optional ADB fallback. Shizuku runs logcat under its own privileges. |
 | `FOREGROUND_SERVICE` | app manifest | Keeps the capture service alive while you record. |
 | `FOREGROUND_SERVICE_SPECIAL_USE` | app manifest | The capture service uses the `specialUse` foreground type. |
 | `POST_NOTIFICATIONS` | app manifest | Shows the capture notification and optional crash alerts. |
@@ -46,13 +46,13 @@ Any app can write lines into the system log. Other apps' log lines can contain t
 
 ## Device metadata in exports
 
-ZIP exports can include device info (Android version, device model, Log Scoped version). This is opt-in per export and defaults to off.
+ZIP exports can include device info (Android version, device model, Log Scoped version). This is off by default; changing it in Settings or the export dialog saves your preference for future ZIP exports.
 
 ## How to delete your data
 
 All of these happen inside the app, instantly, on-device:
 
-1. **Clear** in the feed console wipes that app's memory buffer (with a 5 second UNDO pill).
+1. **Clear** in the top bar of App logs or Live logs wipes that app's memory buffer (with a 5 second UNDO pill).
 2. **Delete** on a saved file in the Saved screen removes that recording.
 3. **Delete saved files** in Settings removes every saved recording.
 4. **Delete group** on an incident removes that group and its excerpt files.

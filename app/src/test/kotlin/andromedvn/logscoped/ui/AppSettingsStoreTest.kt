@@ -58,4 +58,14 @@ class AppSettingsStoreTest {
         assertTrue(store.hasSeenTour())
         assertTrue(store.showPidTid())
     }
+
+    @Test
+    fun `access backend defaults to shizuku and only valid values persist`() {
+        val store = memoryStore()
+        assertEquals("shizuku", store.accessBackend())
+        store.setAccessBackend("adb")
+        assertEquals("adb", store.accessBackend())
+        store.setAccessBackend("unknown")
+        assertEquals("adb", store.accessBackend())
+    }
 }

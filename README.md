@@ -4,19 +4,18 @@
 
 <img src="fastlane/metadata/android/en-US/images/icon.png" width="180" alt="Log Scoped Icon"/>
 
-# Log Scoped
+<h1>Log Scoped</h1>
 
 *Per-app Android logcat viewer using Shizuku or ADB. Offline, no internet permission.*
 
 <br/>
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-orange.svg?style=flat-square)](https://www.gnu.org/licenses/agpl-3.0) [![Android](https://img.shields.io/badge/Platform-Android_8.0%2B-orange.svg?style=flat-square&logo=android&logoColor=white)](https://developer.android.com) [![Kotlin](https://img.shields.io/badge/Language-Kotlin-orange.svg?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org) [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack_Compose-orange.svg?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
-[![No Internet](https://img.shields.io/badge/Internet_Permission-NONE-brightgreen.svg?style=flat-square)](PRIVACY.md) [![No Tracking](https://img.shields.io/badge/Tracking-ZERO-brightgreen.svg?style=flat-square)](PRIVACY.md) [![No Cloud](https://img.shields.io/badge/Cloud-NONE-brightgreen.svg?style=flat-square)](PRIVACY.md) [![Releases](https://img.shields.io/badge/Releases-GitHub-brightgreen.svg?style=flat-square)](../../releases)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-orange.svg?style=flat-square)](https://www.gnu.org/licenses/agpl-3.0) [![Android](https://img.shields.io/badge/Platform-Android_8.0%2B-orange.svg?style=flat-square&logo=android&logoColor=white)](https://developer.android.com) [![No Internet](https://img.shields.io/badge/Internet_Permission-NONE-brightgreen.svg?style=flat-square)](PRIVACY.md) [![Releases](https://img.shields.io/badge/Releases-GitHub-brightgreen.svg?style=flat-square)](../../releases)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support_Development-FF5E5B.svg?style=flat-square&logo=kofi&logoColor=white)](https://ko-fi.com/andromedvn)
 
 <br/>
 
-Log Scoped will always be free with no ads and no locked features. If it's been useful to you, your support is what keeps the updates and more projects coming: **[ko-fi.com/andromedvn](https://ko-fi.com/andromedvn)**, or alternatively tell a friend.
+Log Scoped is free and has no ads or subscriptions. Support helps cover time spent maintaining and building new apps: **[ko-fi.com/andromedvn](https://ko-fi.com/andromedvn)**
 
 <br/>
 
@@ -28,11 +27,9 @@ Log Scoped will always be free with no ads and no locked features. If it's been 
 
 ## What is Log Scoped?
 
-Log Scoped shows you what an app is doing right now, in its own words. Pick an installed app and read its live logcat stream: crashes, ANRs, native signals, or plain debug lines. Incidents are grouped and stored locally, and any stretch of logs can be recorded to a file or exported as a ZIP.
+Log Scoped reads the Android logcat stream for one app at a time, so you can see what that app is actually doing: crashes, ANRs, native signals, or ordinary debug lines. You can also watch a combined view of log activity across the whole phone, group repeated problems into incidents, and save any stretch of logs to a file.
 
-There are no accounts. No servers. No analytics. Log Scoped has no internet permission at all, so logs can not leave the device even by accident. Everything lives in local files and a local database. You own it completely.
-
-This is the full source code.
+Everything happens on the phone. The app has no internet permission, so log lines cannot leave the device, and there are no accounts, servers, or analytics to send them to anyway.
 
 <p align="center">
   <table>
@@ -54,9 +51,8 @@ This is the full source code.
 
 - [How It Works](#how-it-works)
 - [Features](#features)
-- [What Was Removed and Why](#what-was-removed-and-why)
 - [Data Model & Storage](#data-model--storage)
-- [Privacy & Security](#privacy--security)
+- [Verify the APK](#verify-the-apk)
 - [Log Access Setup](#log-access-setup)
 - [Building from Source](#building-from-source)
 - [Tech Stack](#tech-stack)
@@ -69,51 +65,26 @@ This is the full source code.
 
 ## How It Works
 
-Android already writes every app's diagnostics to its system log. Log Scoped reads that stream for the one app you picked, decodes it into plain rows, and keeps a rolling in-memory buffer for the live view. A detector watches the same stream for crash, ANR, and native signal patterns, and files what it finds into local incident groups. A recorder can copy the stream to a file for as long as you let it.
-
-The flow looks like this:
+Android writes app diagnostics to its system log, and Log Scoped parses that stream into plain rows on the phone. Each app you open gets its own rolling memory buffer (1,000, 2,000, or 5,000 lines per app, your choice in Settings), and a separate Live logs view shows system and app lines together across the whole phone. Save logs copies what is currently in memory, while Record writes the stream continuously to a file under a size cap you pick (32 to 256 MiB, 64 MiB by default), so nothing is lost when the buffer rolls over.
 
 ```text
 Android logd -> LogcatStream -> LiveLogRepository / IncidentDetector / RecordingController -> UI & Saved
 ```
 
-Capture runs through [Shizuku](https://shizuku.rikka.app) when available, or through the ADB `READ_LOGS` grant when it is not. Both paths run `logcat` locally and parse the output on the phone. Nothing is uploaded, because nothing can be: the app has no `INTERNET` permission.
-
 ---
 
 ## Features
 
-**Per-app live logs.** Open any installed app and watch its log lines arrive in real time, with a calm `Waiting` state before the first line and a pulsing `Live` pill once the stream is moving. Level pills (`All`, `W+`, `Err`) and jump-to-latest-error get you to the interesting lines.
-
-**Searchable filter modal.** Filter by tag (with search), free text, and a case-sensitive toggle. The Filter button is pinned to the right side of the console row so it never moves.
-
-**Incident grouping.** Java crashes, native signals, and ANRs are detected, deduplicated, and grouped with bounded excerpts. History is stored locally in a Room database. A debug-only button on developer builds can create a synthetic incident for testing.
-
-**Recording with no time limit.** Record a stream to a file for minutes or hours. A storage cap (selectable in Settings, 64 MiB by default) is the only ceiling, and interrupted recordings are recovered after a restart.
-
-**Export.** Export any recording or incident as a plain `.log`/`.txt` or as a ZIP with a manifest, the incident excerpt, and optional device info.
-
-**Onboarding and tour.** A three-page onboarding explains log access, and a nine-step guided tour walks through the apps screen on first run.
-
-**Theme.** Dynamic Material You on Android 12+, or a custom palette derived from any hex seed. The default seed is `#FF8000`.
-
----
-
-## What Was Removed and Why
-
-Log Scoped shipped with features it no longer has. They are listed here so nobody goes looking for them, and so the reasoning stays on the record.
-
-**AI upload (OpenAiReportClient).** An early build could send incident text to an AI service for a summary. It is gone because the whole point of the app is that logs never leave the phone. The `INTERNET` permission was removed with it.
-
-**Access simulator.** A policy that generated fake log lines and fake incidents to demo the UI. It is gone because demo data looked real. A debug-only incident button covers the same testing need honestly.
-
-**Active filter chip.** The apps list had a fifth chip for apps with active recordings. The recording pill on each card already showed that, so the chip said nothing new.
-
-**Redundant USER badge.** App cards carried a badge restating that the list was user apps. The list is already filtered by the chips above it.
-
-**Time chip inside rolling memory.** The live feed had a time-range chip. The in-memory buffer keeps only recent lines by design, so a time range had almost nothing to act on and the results were misleading.
-
-**Generic incident summary fallback.** Incident details used to show a generic generated paragraph when no excerpt existed. Now they show the real lines, or nothing.
+- **Per-app logs.** Open any installed app and read its log stream, with a `Waiting` state before the first line and a `Live` indicator once output starts.
+- **Live logs.** A combined view of system and app lines from across the phone, with per-app memory limits and a global RAM cap.
+- **Filters.** Level pills (`All`, `W+`, `Err`), jump to latest error, and a searchable tag filter with a case-sensitive toggle.
+- **Feed controls.** Copy up to 180 KiB of the newest lines, pause with a backlog count, clear with a 5-second undo, and tap any line to inspect it (timestamp, PID/TID, UID).
+- **Incidents.** Java crashes, native signals, and ANRs are grouped with bounded excerpts and stored locally in Room.
+- **Recordings.** Capture a stream to a file for as long as you like, with a selectable size cap and automatic recovery of interrupted recordings after a restart.
+- **Saved files.** Recordings list timestamps, duration, line count, size, status, and filter, and export as plain `.log` or as a ZIP with optional device info (off by default).
+- **Onboarding and tour.** A three-slide onboarding covers log access, and a nine-step tour walks through Apps, an app log screen, and Settings. Both replay from Settings.
+- **Theme.** Dynamic Material You or a custom palette from any hex seed, `#FF8000` by default.
+- **Developer diagnostics.** Five quick taps on the apps header open live capture diagnostics, PID/TID display, verbose local logs, exports, and a crash recovery test.
 
 ---
 
@@ -133,16 +104,14 @@ Log Scoped shipped with features it no longer has. They are listed here so nobod
 | `files/recordings/` | Raw captured log lines, one file per recording |
 | `files/occurrences/` | Bounded incident excerpts, one file per occurrence |
 | `files/diagnostics/`, `files/crash_logs/` | Local diagnostic logs and crash recovery logs |
-| `files/installed-packages-v1.tsv` | Cached installed-app list |
+| `files/installed-packages-v1.tsv` | Cached UID and package name mapping only (no app labels or system flags) |
 | `shared_prefs/app_settings.xml` | Settings (theme, buffer size, caps, toggles) |
 
 All paths are inside the app's private storage. Uninstalling removes everything. The crash recovery screen also offers a one-tap clear-all.
 
 ---
 
-## Privacy & Security
-
-### Don't take my word for it.
+## Verify the APK
 
 Check the release APK yourself. These commands assume `app-release.apk` from the [Releases](../../releases) page.
 
@@ -159,41 +128,35 @@ android.permission.FOREGROUND_SERVICE
 android.permission.FOREGROUND_SERVICE_SPECIAL_USE
 android.permission.POST_NOTIFICATIONS
 android.permission.WAKE_LOCK
-android.permission.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+andromedvn.logscoped.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 moe.shizuku.manager.permission.API_V23
 ```
 
-There is no `INTERNET`, no `ACCESS_NETWORK_STATE`, and no `RECEIVE_BOOT_COMPLETED`. `QUERY_ALL_PACKAGES` is the installed-app picker doing its job; `READ_LOGS` is what lets `logcat` read other apps' lines; the Shizuku permission is only used if you use Shizuku.
+There is no `INTERNET`, no `ACCESS_NETWORK_STATE`, and no `RECEIVE_BOOT_COMPLETED`.
+
+| Permission | Why it is there |
+|---|---|
+| `QUERY_ALL_PACKAGES` | The installed-app picker is the product's core purpose |
+| `READ_LOGS` | Used only by the optional ADB fallback. Shizuku runs logcat under its own privileges |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Keeps capture running when you leave the app, for `Always on` mode and active recordings |
+| `POST_NOTIFICATIONS` | The capture notification and incident alerts |
+| `WAKE_LOCK` | Pulled in by AndroidX WorkManager for export jobs |
+| `andromedvn.logscoped.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added automatically by AndroidX for broadcast receivers |
+| `moe.shizuku.manager.permission.API_V23` | Talking to Shizuku, only if you use Shizuku |
 
 ```text
 keytool -printcert -jarfile app-release.apk
 ```
 
-SHA-256 certificate fingerprint of the release signature:
-
-```text
-<INSERT_REAL_SHA256_AFTER_SIGNING>
-```
+No release APK has been published yet. The release certificate SHA-256 fingerprint will be added here with the first signed release.
 
 ```text
 sha256sum app-release.apk
 ```
 
-The APK SHA-256 is listed on each GitHub release page.
+The APK SHA-256 is listed on each GitHub release page. Release assets are named `LogScoped-<version>.apk` (for example `LogScoped-0.1.0.apk`), matching the release workflow.
 
-Or decompile and search: `jadx app-release.apk` (or `apktool d app-release.apk`) and search the sources for `INTERNET`, `okhttp`, `retrofit`, and `firebase`. There are zero hits, because there is no network stack in the APK.
-
-### What each permission does
-
-| Permission | Why it is there |
-|---|---|
-| `QUERY_ALL_PACKAGES` | The installed-app picker is the product's core purpose |
-| `READ_LOGS` | Grants `logcat` access to other apps' lines (via Shizuku or ADB) |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Keeps capture running while you read the feed |
-| `POST_NOTIFICATIONS` | The capture notification and incident alerts |
-| `WAKE_LOCK` | Pulled in by AndroidX WorkManager for export jobs |
-| `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added automatically by AndroidX for broadcast receivers |
-| `moe.shizuku.manager.permission.API_V23` | Talking to Shizuku, only if you use Shizuku |
+Or decompile and search: `jadx app-release.apk` (or `apktool d app-release.apk`) and search the sources for `android.permission.INTERNET`, `HttpURLConnection`, `okhttp`, `retrofit`, and `firebase`. There are zero hits, because there is no network stack in the APK.
 
 `PRIVACY.md` has the short version. The data stays in the paths listed under [Data Model & Storage](#data-model--storage) and nowhere else.
 
@@ -211,13 +174,13 @@ Log Scoped needs one of two log access paths before it can read anything.
 adb shell pm grant andromedvn.logscoped android.permission.READ_LOGS
 ```
 
-The in-app ADB screen walks through this with a verify step.
+The in-app ADB screen walks through this with a verify step. Your choice between Shizuku and ADB is remembered between launches.
 
 ---
 
 ## Building from Source
 
-Requirements: Android Studio (or just the SDK + JDK 17), minSdk 26, targetSdk from the build files.
+Requirements: Android Studio (or just the SDK + JDK 17), minSdk 26, compileSdk and targetSdk 36.
 
 ```bash
 git clone https://github.com/andromedvn/LogScoped
@@ -237,7 +200,7 @@ Full gate (tests, lint, both APKs):
 
 ## Tech Stack
 
-- Kotlin, Coroutines, Flow
+- Kotlin, Coroutines, Compose state
 - Jetpack Compose (BOM 2025.10.01), Material 3 with dynamic color and a custom seed-palette engine
 - Room 2.7.2 for incident history
 - [Shizuku](https://shizuku.rikka.app) 13.1.5 for privileged logcat without root
@@ -257,7 +220,7 @@ app/src/main/kotlin/andromedvn/logscoped/
   logs/          Stream, parser, decoder, live repository, feed state
   recordings/    Recording controller, exporter, device info, export worker
   ui/            Screens, components, theme, tour, onboarding, settings
-  utils/         Local logger
+  utils/         Local logger, external link helper
   MainActivity.kt, LogScopedApp.kt, CrashRecoveryActivity.kt
 app/src/test/    JVM unit tests (one file per module)
 app/src/debug/   Debug-only incident button
@@ -285,9 +248,13 @@ Log Scoped does not accept pull requests. If something is broken or missing, ope
 
 **Why do I need Shizuku or ADB at all?** Android protects other apps' log lines behind the `READ_LOGS` permission, which the system does not grant to normal apps directly. Shizuku and ADB are the two sanctioned ways to get it.
 
+**Does capture drain the battery?** Not much. The app reads a text stream that Android already produces, and the heaviest part is writing files when you record. There is a pause-on-low-battery setting if you want capture to stop when the battery is nearly empty.
+
+**Why are the logs gone after a reboot?** Android keeps the system log buffer in memory, so a reboot empties it. Log Scoped's own in-memory buffers empty too, because they are also just memory. Files you saved or recorded survive, and incident history survives in the local database.
+
 **Can it export data?** Yes. Recordings and incidents export as plain files or ZIPs through the system share sheet.
 
-**Who built this?** dvn ([andromedvn](https://github.com/andromedvn)). Log Scoped is built the same way as [HAT](https://github.com/andromedvn/HAT): local-first, offline, no accounts.
+**Who built this?** dvn ([andromedvn](https://github.com/andromedvn)), working solo. Log Scoped follows the same approach as my other app, [HAT](https://github.com/andromedvn/HAT): one developer, local-first, offline, no accounts.
 
 ---
 
