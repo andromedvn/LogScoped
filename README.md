@@ -15,7 +15,7 @@
 
 <br/>
 
-Log Scoped is free and has no ads or subscriptions. Support helps cover time spent maintaining and building new apps: **[ko-fi.com/andromedvn](https://ko-fi.com/andromedvn)**
+Log Scoped will always be free with no ads and no locked features. If it's been useful to you, your support is what keeps the updates and more projects coming: **[ko-fi.com/andromedvn](https://ko-fi.com/andromedvn)**, or alternatively tell a friend.
 
 <br/>
 
@@ -148,7 +148,12 @@ There is no `INTERNET`, no `ACCESS_NETWORK_STATE`, and no `RECEIVE_BOOT_COMPLETE
 keytool -printcert -jarfile app-release.apk
 ```
 
-No release APK has been published yet. The release certificate SHA-256 fingerprint will be added here with the first signed release.
+The first signed release, `v0.1.0`, is published on the [Releases](../../releases) page as `LogScoped-0.1.0.apk`. Its signing certificate:
+
+```text
+Owner: CN=Log Scoped, OU=andromedvn, O=Log Scoped
+SHA-256: 58:47:9A:34:92:A0:AE:C3:DE:5B:65:49:D3:01:8C:FD:67:48:9E:CF:36:9E:90:81:2D:64:DA:A7:C2:A3:6D:8A
+```
 
 ```text
 sha256sum app-release.apk

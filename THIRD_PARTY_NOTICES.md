@@ -16,8 +16,3 @@ Apache-2.0 is reproduced in `licenses/Apache-2.0.txt`. The Shizuku MIT notice is
 reproduced in `licenses/Shizuku-MIT.txt`. AndroidX and Kotlin project notices:
 https://developer.android.com/jetpack/androidx and https://github.com/JetBrains/kotlin .
 Shizuku source: https://github.com/RikkaApps/Shizuku-API .
-
-No LogFox implementation code, regular expressions, resources, icons, fonts, or
-other assets are included. LogScoped is an independent implementation inspired
-by the design conventions of HAT, the owner's other app. It contains no HAT
-source code, and no private HAT design documents are included.
