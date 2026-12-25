@@ -1,9 +1,0 @@
-LogScoped
-Copyright (C) 2026 dvn / andromedvn
-
-This program is free software under the GNU Affero General Public License,
-version 3. See LICENSE for the full license text.
-
-LogScoped is an independent implementation inspired by the design conventions
-of HAT, the owner's other app. It contains no HAT source code, and no private
-HAT design documents are distributed here.

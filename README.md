@@ -193,7 +193,7 @@ cd LogScoped
 ./gradlew :app:assembleDebug
 ```
 
-The debug APK lands in `app/build/outputs/apk/debug/`. For a signed release build, create a keystore and `key.properties` as described in [RELEASE.md](RELEASE.md). A release build without a keystore fails on purpose.
+The debug APK lands in `app/build/outputs/apk/debug/`. For a signed release build, create a keystore named `logscoped-release.jks` and a gitignored `key.properties` at the repo root (copy `key.properties.example`). A release build without them fails on purpose.
 
 Full gate (tests, lint, both APKs):
 

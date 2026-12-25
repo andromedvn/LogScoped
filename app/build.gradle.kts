@@ -20,7 +20,7 @@ if (!hasReleaseKey && isReleaseTask && !allowDebugSignedRelease) {
     throw GradleException(
         "Release build requested but key.properties is missing. " +
             "A debug-signed release APK cannot be updated later (INSTALL_FAILED_UPDATE_INCOMPATIBLE). " +
-            "Create logscoped-release.jks and key.properties (see RELEASE.md), or pass " +
+            "Create logscoped-release.jks and key.properties, or pass " +
             "-PallowDebugSignedRelease=true for CI and verification builds only."
     )
 }
