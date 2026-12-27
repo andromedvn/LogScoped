@@ -62,6 +62,22 @@ All of these happen inside the app, instantly, on-device:
 
 Uninstalling the app removes all of it as well.
 
+Incident excerpts are pruned automatically so history cannot grow without limit: at most 10 occurrences per incident group, 100 groups in total, and a 16 MiB byte budget across all excerpt files. The oldest entries and their files are removed first.
+
+## Why the data is not encrypted
+
+Data at rest is stored as plaintext inside the app's private directory. That is a deliberate trade-off, not an oversight. Android sandboxes each app's private storage with per-app Linux user IDs, so no other app can read these files. Cloud backup, device transfer, and direct-boot extraction are disabled for this app in the manifest and backup rules. The app has no internet permission, so it cannot send data anywhere. And anyone who obtains the privileges needed to bypass all of that (root or adb) can read the system logcat buffer directly, which already contains everything Log Scoped stores, so encrypting the copies would add no real protection.
+
+On Android 8 and 9 (API 28 and below), any app in the foreground can read the system clipboard, so log lines you copy out of Log Scoped could be observed by another app until you copy something else. Android 10 and later restrict clipboard reading to the app holding keyboard focus, which closes that gap.
+
+## Imports, the Quick Settings tile, and redaction
+
+Imported log files (`.log`, `.txt`, `.zip`) are read through the system document picker, kept inside the app's private storage, and never leave the phone. Zip archives are read in memory with hard caps (64 MiB uncompressed, 16 entries) and entry-name traversal is rejected, so a malicious archive cannot write outside the app or exhaust storage.
+
+The Quick Settings tile only shows local capture state and starts, pauses, or stops capture. It stores nothing and talks to nothing but this app.
+
+The optional redaction toggle in export dialogs and the Copy as Markdown button masks common secret patterns (emails, auth headers, `token=`-style values, IP addresses) before anything is written or copied. It runs on-device with fixed patterns, is honest about being a best-effort mask, and defaults to off so raw exports stay raw.
+
 ## Children
 
 Log Scoped is a developer tool. It is not directed at children and collects nothing from anyone, child or adult.

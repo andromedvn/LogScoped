@@ -1,5 +1,6 @@
 package andromedvn.logscoped.access
 
+import andromedvn.logscoped.logs.LogcatBuffer
 import andromedvn.logscoped.logs.LogcatCommand
 import andromedvn.logscoped.logs.LogProcess
 
@@ -23,11 +24,12 @@ interface ShizukuAccess {
 class ShizukuLogcatExecutor(
     private val access: ShizukuAccess,
     private val launcher: PrivilegedProcessLauncher,
+    private val buffers: () -> Set<LogcatBuffer> = { LogcatBuffer.DEFAULT_SET },
 ) : LogcatExecutor {
-    override fun start(): LogProcess = launch(LogcatCommand.start())
+    override fun start(): LogProcess = launch(LogcatCommand.start(buffers()))
 
     override fun startAfter(epochSeconds: Long, nanosecond: Int): LogProcess =
-        launch(LogcatCommand.startAfter(epochSeconds, nanosecond))
+        launch(LogcatCommand.startAfter(epochSeconds, nanosecond, buffers()))
 
     override fun readBufferInfo(): String = runCatching {
         if (!access.isAvailable() || !access.hasPermission()) return@runCatching "Unavailable"

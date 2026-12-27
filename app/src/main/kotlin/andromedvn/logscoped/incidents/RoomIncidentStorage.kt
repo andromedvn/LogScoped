@@ -1,5 +1,6 @@
 package andromedvn.logscoped.incidents
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -25,6 +26,9 @@ data class IncidentGroupEntity(
     val firstSeen: Long,
     val lastSeen: Long,
     val occurrenceCount: Int,
+    @ColumnInfo(defaultValue = "") val appLabel: String = "",
+    @ColumnInfo(defaultValue = "") val appVersion: String = "",
+    @ColumnInfo(defaultValue = "") val firstSeenVersion: String = "",
 )
 
 @Entity(
@@ -63,6 +67,16 @@ abstract class IncidentDao {
     abstract fun occurrencePaths(signature: String): List<String>
     @Query("SELECT excerptPath FROM incident_occurrences")
     abstract fun allOccurrencePaths(): List<String>
+    @Query("SELECT COUNT(*) FROM incident_groups")
+    abstract fun countGroups(): Int
+    @Query("SELECT COUNT(*) FROM incident_occurrences WHERE groupSignature = :signature")
+    abstract fun countOccurrences(signature: String): Int
+    @Query("SELECT * FROM incident_occurrences WHERE groupSignature = :signature ORDER BY startedAt ASC, id ASC LIMIT :limit")
+    abstract fun oldestOccurrences(signature: String, limit: Int): List<IncidentOccurrenceEntity>
+    @Query("SELECT * FROM incident_occurrences ORDER BY startedAt ASC, id ASC LIMIT :limit")
+    abstract fun oldestOccurrencesOverall(limit: Int): List<IncidentOccurrenceEntity>
+    @Query("DELETE FROM incident_occurrences WHERE id = :id")
+    abstract fun deleteOccurrenceById(id: Long)
     @Query("DELETE FROM incident_occurrences WHERE groupSignature = :signature")
     abstract fun deleteOccurrences(signature: String)
     @Query("DELETE FROM incident_groups WHERE signature = :signature")
@@ -78,10 +92,16 @@ abstract class IncidentDao {
         if (existing == null) {
             insertGroup(group)
         } else {
+            val preservedLabel = if (group.appLabel.isBlank()) existing.appLabel else group.appLabel
+            val preservedVersion = if (group.appVersion.isBlank()) existing.appVersion else group.appVersion
+            val firstSeenVersion = if (existing.firstSeenVersion.isNotBlank()) existing.firstSeenVersion else group.firstSeenVersion
             updateGroup(group.copy(
                 firstSeen = minOf(existing.firstSeen, group.firstSeen),
                 lastSeen = maxOf(existing.lastSeen, group.lastSeen),
                 occurrenceCount = existing.occurrenceCount + 1,
+                appLabel = preservedLabel,
+                appVersion = preservedVersion,
+                firstSeenVersion = firstSeenVersion,
             ))
         }
         insertOccurrence(occurrence)
@@ -109,6 +129,9 @@ data class IncidentGroup(
     val lastSeen: Long,
     val occurrenceCount: Int,
     val latestExcerpt: String,
+    val appLabel: String = "",
+    val appVersion: String = "",
+    val firstSeenVersion: String = "",
 )
 
 interface IncidentStorage {
@@ -117,19 +140,26 @@ interface IncidentStorage {
     fun getGroup(signature: String): IncidentGroup?
     fun deleteGroup(signature: String)
     fun deleteAll()
+    fun groupCount(): Int = listGroups().size
     fun totalBytesUsed(): Long = 0L
 }
 
 class RoomIncidentStorage(
     private val dao: IncidentDao,
     private val filesDir: Path,
+    private val appLabelProvider: (packageName: String) -> Pair<String, String>? = { null },
+    private val onError: (message: String, error: Throwable) -> Unit = { _, _ -> },
 ) : IncidentStorage {
+
     override fun saveOccurrence(record: IncidentOccurrenceRecord) {
         val directory = filesDir.resolve("occurrences")
         Files.createDirectories(directory)
         val path = directory.resolve("${UUID.randomUUID()}.log")
         Files.write(path, record.excerpt.toByteArray(StandardCharsets.UTF_8))
         try {
+            val (incomingLabel, incomingVersion) = record.packages.firstOrNull()?.let { pkg ->
+                appLabelProvider(pkg) ?: Pair("", "")
+            } ?: Pair("", "")
             dao.upsertOccurrence(
                 IncidentGroupEntity(
                     signature = record.signature,
@@ -139,6 +169,9 @@ class RoomIncidentStorage(
                     firstSeen = record.startedAt,
                     lastSeen = record.lastSeen,
                     occurrenceCount = 1,
+                    appLabel = incomingLabel,
+                    appVersion = incomingVersion,
+                    firstSeenVersion = incomingVersion,
                 ),
                 IncidentOccurrenceEntity(
                     groupSignature = record.signature,
@@ -151,9 +184,14 @@ class RoomIncidentStorage(
             Files.deleteIfExists(path)
             throw error
         }
+        pruneGroupOccurrences(record.signature)
+        pruneOldestGroups()
+        pruneExcerptBudget()
     }
 
     override fun listGroups(): List<IncidentGroup> = dao.listGroups().map(::readGroup)
+
+    override fun groupCount(): Int = dao.countGroups()
 
     override fun getGroup(signature: String): IncidentGroup? = dao.getGroup(signature)?.let(::readGroup)
 
@@ -179,7 +217,7 @@ class RoomIncidentStorage(
             Files.list(directory).use { stream ->
                 stream.filter { Files.isRegularFile(it) }.mapToLong { Files.size(it) }.sum()
             }
-        }.getOrDefault(0L)
+        }.onFailure { onError("Incident storage size scan failed", it) }.getOrDefault(0L)
     }
 
     private fun readGroup(entity: IncidentGroupEntity): IncidentGroup {
@@ -196,6 +234,47 @@ class RoomIncidentStorage(
             lastSeen = entity.lastSeen,
             occurrenceCount = entity.occurrenceCount,
             latestExcerpt = excerpt,
+            appLabel = entity.appLabel,
+            appVersion = entity.appVersion,
+            firstSeenVersion = entity.firstSeenVersion,
         )
+    }
+
+    private fun pruneGroupOccurrences(signature: String) {
+        val overflow = dao.countOccurrences(signature) - MAX_OCCURRENCES_PER_GROUP
+        if (overflow <= 0) return
+        dao.oldestOccurrences(signature, overflow).forEach { occurrence ->
+            dao.deleteOccurrenceById(occurrence.id)
+            Files.deleteIfExists(Paths.get(occurrence.excerptPath))
+        }
+    }
+
+    private fun pruneOldestGroups() {
+        val groups = dao.listGroups()
+        if (groups.size <= MAX_GROUPS) return
+        groups.drop(MAX_GROUPS).forEach { group ->
+            val paths = dao.occurrencePaths(group.signature)
+            dao.deleteGroup(group.signature)
+            paths.forEach { Files.deleteIfExists(Paths.get(it)) }
+        }
+    }
+
+    private fun pruneExcerptBudget() {
+        var guard = 0
+        while (totalBytesUsed() > MAX_TOTAL_BYTES && guard < PRUNE_LOOP_GUARD) {
+            guard += 1
+            val oldest = dao.oldestOccurrencesOverall(1)
+            if (oldest.isEmpty()) break
+            val occurrence = oldest.first()
+            dao.deleteOccurrenceById(occurrence.id)
+            Files.deleteIfExists(Paths.get(occurrence.excerptPath))
+        }
+    }
+
+    companion object {
+        const val MAX_OCCURRENCES_PER_GROUP = 10
+        const val MAX_GROUPS = 100
+        const val MAX_TOTAL_BYTES = 16L * 1024L * 1024L
+        private const val PRUNE_LOOP_GUARD = 10_000
     }
 }

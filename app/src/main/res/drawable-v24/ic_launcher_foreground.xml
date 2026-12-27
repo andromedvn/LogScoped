@@ -7,11 +7,11 @@
     <!-- Council verdict D: tone-6 panel background with HAT-style outline treatment.
          Mark strokes #FFBF80 (tone-80 peach, +10% saturation); outline under-strokes
          #FFB366 (one step toward the seed) at +1.8 width, matching HAT's 1.8 outline.
-         Scale 0.35 so the on-phone composition matches the README icon's proportions:
-         the adaptive layer shows ~67% of its canvas, 0.52 x 0.67 = 0.35. -->
+         Scale 0.54: 114 x 0.54 = 61.6 units, inside the 37.9-unit safe-zone
+         radius (75.8 diameter) while matching neighboring icons optically. -->
     <group
-        android:scaleX="0.35"
-        android:scaleY="0.35"
+        android:scaleX="0.54"
+        android:scaleY="0.54"
         android:pivotX="62"
         android:pivotY="62">
         <path

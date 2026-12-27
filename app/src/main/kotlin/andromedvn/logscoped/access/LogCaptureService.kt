@@ -16,6 +16,8 @@ import android.os.Looper
 import android.os.PowerManager
 import andromedvn.logscoped.LogScopedApp
 import andromedvn.logscoped.R
+import andromedvn.logscoped.logs.LogcatCommand
+import andromedvn.logscoped.recordings.RecordingController
 import andromedvn.logscoped.utils.LogScopedLogger
 import rikka.shizuku.Shizuku
 import java.util.concurrent.Executors
@@ -92,6 +94,23 @@ class LogCaptureService : Service() {
                 if (!pausedForLowBattery) startActiveController(activeBackend)
                 return START_NOT_STICKY
             }
+            ACTION_BOOKMARK -> {
+                if (app.recordingController.activeRecordings().isNotEmpty()) {
+                    val marker = bookmarkMarker(System.currentTimeMillis())
+                    ioExecutor.execute {
+                        val appended = app.recordingController.appendMarkerLine(
+                            RecordingController.ALL_PACKAGES,
+                            marker,
+                        )
+                        mainHandler.post {
+                            LogScopedLogger.log(
+                                "Bookmark appended to " + appended + " recording(s)",
+                            )
+                        }
+                    }
+                }
+                return START_NOT_STICKY
+            }
         }
         if (stopping) return START_NOT_STICKY
         serviceActive = true
@@ -120,9 +139,13 @@ class LogCaptureService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun buildExecutor(backend: AccessBackend): LogcatExecutor = when (backend) {
-        AccessBackend.SHIZUKU -> ShizukuLogcatExecutor(AndroidShizukuAccess(), ShizukuDirectProcessLauncher())
-        AccessBackend.ADB -> AdbLogcatExecutor({ hasReadLogs() }, ProcessBuilderAppProcessLauncher())
+    private fun buildExecutor(backend: AccessBackend): LogcatExecutor {
+        val app = application as LogScopedApp
+        val selectedBuffers = { LogcatCommand.parseBuffers(app.settings.logcatBuffers()) }
+        return when (backend) {
+            AccessBackend.SHIZUKU -> ShizukuLogcatExecutor(AndroidShizukuAccess(), ShizukuDirectProcessLauncher(), selectedBuffers)
+            AccessBackend.ADB -> AdbLogcatExecutor({ hasReadLogs() }, ProcessBuilderAppProcessLauncher(), selectedBuffers)
+        }
     }
 
     private fun startActiveController(backend: AccessBackend) {
@@ -269,6 +292,12 @@ class LogCaptureService : Service() {
             Intent(this, LogCaptureService::class.java).setAction(toggleAction),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val bookmarkIntent = PendingIntent.getService(
+            this,
+            3,
+            Intent(this, LogCaptureService::class.java).setAction(ACTION_BOOKMARK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         val app = application as LogScopedApp
         val activeRecordings = app.recordingController.activeRecordings()
         val content = captureNotificationContent(state, activeRecordings)
@@ -286,6 +315,11 @@ class LogCaptureService : Service() {
             .setOnlyAlertOnce(true)
             .apply {
                 if (!stopping) {
+                    // Android allows three actions on a notification; Mark gets
+                    // priority while recordings are active.
+                    if (activeRecordings.isNotEmpty() && !pausedByUser && !pausedForLowBattery) {
+                        addAction(0, "Mark", bookmarkIntent)
+                    }
                     addAction(0, toggleLabel, toggleIntent)
                     content.stopLabel?.let { label -> addAction(0, label, stopIntent) }
                 }
@@ -298,8 +332,14 @@ class LogCaptureService : Service() {
         const val ACTION_STOP = "andromedvn.logscoped.action.STOP_CAPTURE"
         const val ACTION_PAUSE = "andromedvn.logscoped.action.PAUSE_CAPTURE"
         const val ACTION_RESUME = "andromedvn.logscoped.action.RESUME_CAPTURE"
+        const val ACTION_BOOKMARK = "andromedvn.logscoped.action.BOOKMARK"
         const val EXTRA_BACKEND = "backend"
         private const val CHANNEL_ID = "log_capture"
         private const val NOTIFICATION_ID = 41
+
+        fun bookmarkMarker(epochMillis: Long): String {
+            val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US)
+            return "# --- BOOKMARK " + time.format(java.util.Date(epochMillis)) + " ---"
+        }
     }
 }

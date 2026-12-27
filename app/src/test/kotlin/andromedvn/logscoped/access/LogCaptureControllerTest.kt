@@ -18,12 +18,14 @@ class LogCaptureControllerTest {
 
     private class FakeFactory(private val completeOnStart: Boolean = false) : LogStreamFactory {
         lateinit var stream: FakeStream
+        var lastOnEntry: ((LogEntry) -> Unit)? = null
         override fun create(
             process: LogProcess,
             onEntry: (LogEntry) -> Unit,
             onError: (String) -> Unit,
             onComplete: () -> Unit,
         ): LogStreamHandle {
+            lastOnEntry = onEntry
             stream = FakeStream(onError, onComplete, completeOnStart)
             return stream
         }
@@ -84,6 +86,76 @@ class LogCaptureControllerTest {
 
         controller.start {}
         assertEquals(listOf(CaptureState.STARTING, CaptureState.ERROR), states)
+    }
+
+    private class RecordingExecutor : LogcatExecutor {
+        val calls = mutableListOf<String>()
+        override fun start(): LogProcess {
+            calls += "start"
+            return StubProcess()
+        }
+        override fun startAfter(epochSeconds: Long, nanosecond: Int): LogProcess {
+            calls += "startAfter($epochSeconds,$nanosecond)"
+            return StubProcess()
+        }
+    }
+
+    private fun entry(epochSeconds: Long, nanosecond: Int) = LogEntry(
+        epochSeconds = epochSeconds,
+        nanosecond = nanosecond,
+        uid = null,
+        rawUid = "-",
+        pid = 1,
+        tid = 1,
+        level = andromedvn.logscoped.logs.LogLevel.INFO,
+        tag = "Tag",
+        message = "message",
+        raw = "raw",
+    )
+
+    @Test
+    fun `first start reads from now and retry reconnects resume after the last seen line`() {
+        val executor = RecordingExecutor()
+        val factory = FakeFactory()
+        val controller = LogCaptureController(executor, factory) {}
+
+        controller.start {}
+        assertEquals(listOf("start"), executor.calls)
+
+        factory.lastOnEntry?.invoke(entry(1_800_000_100L, 250))
+        factory.lastOnEntry?.invoke(entry(1_800_000_105L, 900))
+        controller.stop()
+        controller.start {}
+        assertEquals(listOf("start", "startAfter(1800000105,900)"), executor.calls)
+    }
+
+    @Test
+    fun `out-of-order timestamps never rewind the reconnect cursor`() {
+        val executor = RecordingExecutor()
+        val factory = FakeFactory()
+        val controller = LogCaptureController(executor, factory) {}
+
+        controller.start {}
+        // Merged buffers interleave: a late main-buffer line trails a crash-buffer line.
+        factory.lastOnEntry?.invoke(entry(1_800_000_105L, 900))
+        factory.lastOnEntry?.invoke(entry(1_800_000_104L, 500))
+        factory.lastOnEntry?.invoke(entry(1_800_000_105L, 100))
+        controller.stop()
+        controller.start {}
+        assertEquals(listOf("start", "startAfter(1800000105,900)"), executor.calls)
+    }
+
+    @Test
+    fun `epoch zero advances the cursor and startAfter accepts it cleanly`() {
+        val executor = RecordingExecutor()
+        val factory = FakeFactory()
+        val controller = LogCaptureController(executor, factory) {}
+
+        controller.start {}
+        factory.lastOnEntry?.invoke(entry(0L, 0))
+        controller.stop()
+        controller.start {}
+        assertEquals(listOf("start", "startAfter(0,0)"), executor.calls)
     }
 
     @Test

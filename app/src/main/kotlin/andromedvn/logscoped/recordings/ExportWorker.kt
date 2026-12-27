@@ -9,6 +9,8 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import andromedvn.logscoped.LogScopedApp
+import andromedvn.logscoped.utils.LogRedactor
+import andromedvn.logscoped.utils.LogScopedLogger
 import java.util.UUID
 
 class ExportWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
@@ -25,16 +27,23 @@ class ExportWorker(context: Context, parameters: WorkerParameters) : CoroutineWo
             } else {
                 null
             }
+            val redactor = if (inputData.getBoolean("redactSecrets", false)) {
+                val redactor = LogRedactor()
+                ({ line: String -> redactor.redact(line) })
+            } else {
+                null
+            }
             applicationContext.contentResolver.openOutputStream(uri.toUri(), "w").use { output ->
                 requireNotNull(output) { "Export destination is unavailable" }
                 if (inputData.getString("format") == "plain") {
-                    RecordingExporter.exportRecording(requireNotNull(recording), output)
+                    RecordingExporter.exportRecording(requireNotNull(recording), output, redactor)
                 } else {
-                    RecordingExporter.exportZip(recording, incident, deviceInfo, output)
+                    RecordingExporter.exportZip(recording, incident, deviceInfo, output, redactor)
                 }
             }
             Result.success()
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            LogScopedLogger.logError("Export", "Export failed", error)
             Result.failure()
         }
     }
@@ -47,12 +56,14 @@ class ExportWorker(context: Context, parameters: WorkerParameters) : CoroutineWo
             incidentSignature: String?,
             includeDeviceInfo: Boolean,
             format: String,
+            redactSecrets: Boolean = false,
         ): UUID {
             val data = Data.Builder()
                 .putString("uri", uri.toString())
                 .putString("recordingId", recordingId)
                 .putString("incidentSignature", incidentSignature)
                 .putBoolean("includeDeviceInfo", includeDeviceInfo)
+                .putBoolean("redactSecrets", redactSecrets)
                 .putString("format", format)
                 .build()
             val request = OneTimeWorkRequestBuilder<ExportWorker>().setInputData(data).build()

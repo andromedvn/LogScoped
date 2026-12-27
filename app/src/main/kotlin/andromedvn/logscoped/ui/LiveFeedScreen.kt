@@ -10,11 +10,13 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,22 +24,24 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.ScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CleaningServices
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Dehaze
 import androidx.compose.material.icons.outlined.Download
@@ -54,11 +58,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -75,7 +82,24 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
+import andromedvn.logscoped.utils.FilterPreset
+import andromedvn.logscoped.utils.FilterPresetsStore
+import andromedvn.logscoped.utils.JsonFormatting.formatPrettyJson
+import andromedvn.logscoped.utils.NoiseKind
+import andromedvn.logscoped.utils.NoiseNotice
+import andromedvn.logscoped.utils.NoiseSignalDetector
+import andromedvn.logscoped.ui.nthMatchIndex
+import andromedvn.logscoped.ui.presetToLogFilter
 import andromedvn.logscoped.access.AccessBackend
 import andromedvn.logscoped.apps.AppIdentity
 import andromedvn.logscoped.logs.AttributedLogEntry
@@ -83,6 +107,7 @@ import andromedvn.logscoped.logs.ClipboardCopyPolicy
 import andromedvn.logscoped.logs.FeedBufferStats
 import andromedvn.logscoped.logs.FeedViewState
 import andromedvn.logscoped.logs.LiveLogRepository
+import andromedvn.logscoped.logs.LogEntry
 import andromedvn.logscoped.logs.LogFilter
 import andromedvn.logscoped.logs.LogLevel
 import andromedvn.logscoped.recordings.RecordingController
@@ -109,6 +134,10 @@ fun LiveFeedScreen(
     onStartRecording: (String, LogFilter, List<AttributedLogEntry>) -> Unit,
     onStopRecording: (String) -> Unit,
     onBack: () -> Unit,
+    softWrap: Boolean,
+    onSoftWrapChange: (Boolean) -> Unit,
+    compact: Boolean,
+    onCompactChange: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -132,6 +161,24 @@ fun LiveFeedScreen(
     var pickedEntry by remember(targetKey) { mutableStateOf<AttributedLogEntry?>(null) }
     var clearedBackup by remember(targetKey) { mutableStateOf<List<AttributedLogEntry>?>(null) }
     var userScrolled by remember(targetKey) { mutableStateOf(false) }
+
+    var isSoftWrap by remember(targetKey, softWrap) { mutableStateOf(softWrap) }
+    var isCompact by remember(targetKey, compact) { mutableStateOf(compact) }
+    var searchMode by remember(targetKey) { mutableStateOf("Filter") }
+    var highlightMatchIndex by remember(targetKey) { mutableStateOf(1) }
+    var noiseNotice by remember(targetKey) { mutableStateOf<NoiseNotice?>(null) }
+    var dismissedNoise by remember(targetKey) { mutableStateOf(emptySet<String>()) }
+    var noiseObservedTail by remember(targetKey) { mutableStateOf(0) }
+    var presetNameInput by remember { mutableStateOf("") }
+    var appliedPreset by remember { mutableStateOf<String?>(null) }
+    val noiseDetector = remember(targetKey) { NoiseSignalDetector() }
+    val presetStore = remember { FilterPresetsStore(context) }
+
+    // The open feed is exempt from both repository eviction loops until this screen leaves.
+    DisposableEffect(targetKey) {
+        repository.pin(targetKey)
+        onDispose { repository.unpin(targetKey) }
+    }
 
     val listState = rememberLazyListState()
     val timeFormat = remember { SimpleDateFormat("HH:mm:ss", Locale.US) }
@@ -160,34 +207,63 @@ fun LiveFeedScreen(
             clearedBackup = null
         }
     }
-    LaunchedEffect(targetKey, filter) {
+    LaunchedEffect(targetKey, filter, searchMode) {
         viewState = FeedViewState()
         displayed = emptyList()
         userScrolled = false
-        repository.setFilter(targetKey, filter)
+        val displayFilter = if (searchMode == "Highlight") filter.copy(query = "") else filter
+        repository.setFilter(targetKey, displayFilter)
         while (true) {
             val data = withContext(Dispatchers.Default) {
+                // Tag extraction sorts up to the full buffer; only pay for it
+                // while the filter modal is actually open.
+                val tags = if (showFilterModal) repository.tagsFor(targetKey) else emptyList()
                 Triple(
                     repository.entriesFor(targetKey),
-                    repository.tagsFor(targetKey),
+                    tags,
                     repository.bufferStatsFor(targetKey),
                 )
             }
             nowMillis = System.currentTimeMillis()
             activeRecording = recordingController.activeRecording(targetKey)
-            availableTags = data.second
+            if (showFilterModal) availableTags = data.second
             bufferStats = data.third
             viewState = viewState.onSnapshot(data.third.totalAccepted)
             if (!viewState.paused) displayed = data.first
+
+            // --- Noise banner (Feature #14): observe newest lines, compute notices ---
+            val entries = data.first
+            val totalLines = entries.size
+            val observeFrom = noiseObservedTail.coerceIn(0, totalLines)
+            val observeTo = (observeFrom + 100).coerceAtMost(totalLines)
+            if (observeFrom < observeTo) {
+                entries.subList(observeFrom, observeTo).forEach { attributed ->
+                    val e = attributed.entry
+                    noiseDetector.observe(e.epochSeconds * 1_000L, e.tag, e.message, e.level >= LogLevel.WARNING)
+                }
+                noiseObservedTail = observeTo
+            }
+            if (totalLines < noiseObservedTail) noiseObservedTail = totalLines
+            val notices = noiseDetector.notices(System.currentTimeMillis())
+            noiseNotice = prioritizeNotice(notices)
+
             delay(400)
         }
     }
-    LaunchedEffect(displayed.size, viewState.paused) {
-        if (!viewState.paused && displayed.isNotEmpty()) listState.scrollToItem(displayed.lastIndex)
+    LaunchedEffect(isSoftWrap) { onSoftWrapChange(isSoftWrap) }
+    LaunchedEffect(isCompact) { onCompactChange(isCompact) }
+
+    val feedRows = remember(displayed, app) { buildFeedRows(displayed, app) }
+    // Stick to the true last rendered row (PID dividers included), so `atEnd`
+    // stays accurate in App logs and auto-pause never fires at the visual bottom.
+    LaunchedEffect(feedRows.size, viewState.paused) {
+        if (!viewState.paused && feedRows.isNotEmpty()) listState.scrollToItem(feedRows.lastIndex)
     }
 
     val hasData = displayed.isNotEmpty() || bufferStats.lineCount > 0
-    val extraFilterCount = (if (filter.tag != null) 1 else 0) + (if (filter.caseSensitive) 1 else 0)
+    val extraFilterCount = (if (filter.tag != null) 1 else 0) +
+        (if (filter.caseSensitive) 1 else 0) +
+        filter.hiddenTags.size
 
     Column(
         Modifier
@@ -208,8 +284,8 @@ fun LiveFeedScreen(
                 color = LogScopedColors.Accent,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(
-                enabled = hasData,
+            DvnHeaderActionButton(
+                label = "Clear",
                 onClick = {
                     val backup = repository.clearBuffer(targetKey)
                     if (backup.isNotEmpty()) {
@@ -217,12 +293,9 @@ fun LiveFeedScreen(
                         displayed = emptyList()
                     }
                 },
-                modifier = Modifier.alpha(if (hasData) 1f else 0.38f),
-            ) {
-                Icon(Icons.Outlined.CleaningServices, contentDescription = null, modifier = Modifier.size(15.dp), tint = LogScopedColors.Muted)
-                Spacer(Modifier.width(5.dp))
-                Text("Clear", style = MaterialTheme.typography.labelSmall, color = LogScopedColors.Muted)
-            }
+                tone = LogScopedColors.Muted,
+                enabled = hasData,
+            )
         }
 
         FeedHeroCard(
@@ -243,9 +316,14 @@ fun LiveFeedScreen(
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (displayed.isEmpty()) {
                 val emptyFilter = filter == LogFilter()
+                val hasBuffered = bufferStats.lineCount > 0
                 EmptyState(
                     icon = if (emptyFilter) Icons.Outlined.Inbox else Icons.Outlined.Search,
-                    title = if (emptyFilter) "No logs yet." else "No matching logs.",
+                    title = when {
+                        emptyFilter -> "No logs yet."
+                        hasBuffered -> "No matching logs (${formatLineCount(bufferStats.lineCount.toLong())} in memory)."
+                        else -> "No matching logs."
+                    },
                     body = when {
                         !emptyFilter -> "Nothing in memory matches these filters."
                         isLiveAll -> "Android log output will appear here."
@@ -265,20 +343,47 @@ fun LiveFeedScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalFadingEdges(listState.canScrollBackward, listState.canScrollForward),
-                    contentPadding = PaddingValues(bottom = 52.dp),
-                ) {
-                    itemsIndexed(displayed) { _, attributed ->
-                        LogRow(
-                            attributed = attributed,
-                            showAppPrefix = isLiveAll,
-                            showPidTid = showPidTid,
-                            timeFormat = timeFormat,
-                            onClick = { pickedEntry = attributed },
+                Row(Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalFadingEdges(listState.canScrollBackward, listState.canScrollForward),
+                        contentPadding = PaddingValues(bottom = 52.dp),
+                    ) {
+                        itemsIndexed(feedRows) { _, row ->
+                            when (row) {
+                                is FeedRow.Line -> {
+                                    val isHighlighted = searchMode == "Highlight" && filter.query.isNotBlank() &&
+                                        (row.attributed.entry.message.contains(filter.query, ignoreCase = !filter.caseSensitive) ||
+                                            row.attributed.entry.tag.contains(filter.query, ignoreCase = !filter.caseSensitive))
+                                    LogRow(
+                                        attributed = row.attributed,
+                                        showAppPrefix = isLiveAll,
+                                        showPidTid = showPidTid,
+                                        timeFormat = timeFormat,
+                                        softWrap = isSoftWrap,
+                                        compact = isCompact,
+                                        highlight = isHighlighted,
+                                        highlightQuery = filter.query,
+                                        caseSensitive = filter.caseSensitive,
+                                        onClick = { pickedEntry = row.attributed },
+                                    )
+                                }
+                                is FeedRow.PidDivider -> PidDividerRow(row.text)
+                            }
+                        }
+                    }
+                    if (feedRows.size >= 40) {
+                        SeverityRail(
+                            lazyListState = listState,
+                            displayedSize = feedRows.size,
+                            levelForIndex = { i ->
+                                when (val row = feedRows[i]) {
+                                    is FeedRow.Line -> row.attributed.entry.level
+                                    else -> LogLevel.INFO
+                                }
+                            },
                         )
                     }
                 }
@@ -308,6 +413,37 @@ fun LiveFeedScreen(
                         "${formatLineCount(viewState.backlog.toLong())} new · resume",
                         style = MaterialTheme.typography.labelSmall,
                         color = LogScopedColors.Accent,
+                    )
+                }
+            }
+
+            // Noise notice (Feature #14) floats OVER the list so its appearance and
+            // expiry never shift the LazyColumn viewport.
+            noiseNotice?.takeIf { it.noticeKey() !in dismissedNoise }?.let { notice ->
+                val bannerText = when (notice.kind) {
+                    NoiseKind.STRICT_MODE -> "StrictMode violation"
+                    else -> "${notice.tag} repeating (${notice.count}/min)"
+                }
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 8.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(LogScopedColors.Background)
+                        .border(1.2.dp, LogScopedColors.Warning.copy(alpha = 0.55f), RoundedCornerShape(50))
+                        .clickable { filter = filter.copy(tag = notice.tag) }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(bannerText, style = MaterialTheme.typography.labelSmall, color = LogScopedColors.Text)
+                    Icon(
+                        Icons.Outlined.Close,
+                        contentDescription = "Dismiss noise notice",
+                        tint = LogScopedColors.Muted,
+                        modifier = Modifier
+                            .size(13.dp)
+                            .clickable { dismissedNoise = dismissedNoise + notice.noticeKey() },
                     )
                 }
             }
@@ -361,7 +497,7 @@ fun LiveFeedScreen(
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .horizontalScroll(rememberScrollState()),
+                            .horizontalScroll(ScrollState(0)),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
@@ -382,7 +518,7 @@ fun LiveFeedScreen(
                                     .border(1.dp, LogScopedColors.Danger.copy(alpha = 0.45f), RoundedCornerShape(50))
                                     .clickable {
                                         viewState = viewState.pause()
-                                        scope.launch { listState.animateScrollToItem(nextErrIndex) }
+                                        scope.launch { listState.scrollToItem(nextErrIndex) }
                                     }
                                     .semantics { contentDescription = "Jump to latest error" },
                                 contentAlignment = Alignment.Center,
@@ -583,6 +719,170 @@ fun LiveFeedScreen(
                 onCheckedChange = { filter = filter.copy(caseSensitive = it) },
             )
             Spacer(Modifier.height(10.dp))
+            SectionLabel("Hidden tags")
+            filter.hiddenTags.forEach { tag ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        tag,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LogScopedColors.Text,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    IconButton(
+                        onClick = { filter = filter.copy(hiddenTags = filter.hiddenTags - tag) },
+                    ) {
+                        Icon(Icons.Outlined.Close, contentDescription = "Remove hidden tag $tag", tint = LogScopedColors.Muted, modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            SectionLabel("Search mode")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CompactFilterChip(
+                    text = "Filter",
+                    active = searchMode == "Filter",
+                    onClick = { searchMode = "Filter" },
+                )
+                CompactFilterChip(
+                    text = "Highlight",
+                    active = searchMode == "Highlight",
+                    onClick = { searchMode = "Highlight" },
+                )
+            }
+            if (searchMode == "Highlight" && filter.query.isNotBlank()) {
+                val matches = displayed.count { entryMatchesQuery(it.entry, filter.query, filter.caseSensitive) }
+                if (matches > 0) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "$highlightMatchIndex / $matches",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = LogScopedColors.Muted,
+                        )
+                        IconButton(
+                            onClick = {
+                                val next = (highlightMatchIndex % matches) + 1
+                                highlightMatchIndex = next
+                                val target = nthMatchIndex(displayed, filter.query, filter.caseSensitive, next)
+                                if (target != null) scope.launch { listState.scrollToItem(target) }
+                            },
+                        ) {
+                            Icon(Icons.Outlined.ArrowDownward, contentDescription = "Next match", tint = LogScopedColors.Accent, modifier = Modifier.size(16.dp))
+                        }
+                        IconButton(
+                            onClick = {
+                                val prev = if (highlightMatchIndex > 1) highlightMatchIndex - 1 else matches
+                                highlightMatchIndex = prev
+                                val target = nthMatchIndex(displayed, filter.query, filter.caseSensitive, prev)
+                                if (target != null) scope.launch { listState.scrollToItem(target) }
+                            },
+                        ) {
+                            Icon(Icons.Outlined.ArrowDownward, contentDescription = "Previous match", tint = LogScopedColors.Accent, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            SectionLabel("View options")
+            SettingsToggleItem(
+                title = "Soft wrap",
+                subtitle = "Wrap long log lines instead of scrolling horizontally.",
+                checked = isSoftWrap,
+                onCheckedChange = { isSoftWrap = it },
+            )
+            Spacer(Modifier.height(8.dp))
+            SettingsToggleItem(
+                title = "Compact view",
+                subtitle = "Hide timestamp and app prefix in rows.",
+                checked = isCompact,
+                onCheckedChange = { isCompact = it },
+            )
+            Spacer(Modifier.height(16.dp))
+            SectionLabel("Presets")
+            val presets = presetStore.list()
+            if (presets.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    presets.forEach { preset ->
+                        CompactFilterChip(
+                            text = preset.name,
+                            active = appliedPreset == preset.name,
+                            onClick = {
+                                appliedPreset = preset.name
+                                filter = presetToLogFilter(preset)
+                                searchMode = "Filter"
+                            },
+                        )
+                        IconButton(
+                            onClick = {
+                                presetStore.delete(preset.name)
+                                if (appliedPreset == preset.name) appliedPreset = null
+                            },
+                        ) {
+                            Icon(Icons.Outlined.Close, contentDescription = "Delete ${preset.name}", tint = LogScopedColors.Muted, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            WarmOutlinedButton(
+                text = "Save current",
+                onClick = {
+                    val defaultName = "Preset ${presetStore.list().size + 1}"
+                    presetNameInput = if (filter.query.isNotBlank()) filter.query.take(40) else defaultName
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (presetNameInput.isNotEmpty()) {
+                TextField(
+                    value = presetNameInput,
+                    onValueChange = { presetNameInput = it.take(40) },
+                    placeholder = { Text("Preset name (max 40 chars)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = {
+                        val name = presetNameInput.trim()
+                        if (name.isNotEmpty()) {
+                            presetStore.save(name, FilterPreset(
+                                name = name,
+                                minimumLevel = filter.minimumLevel.name,
+                                exactLevels = filter.exactLevels.map { it.name },
+                                tag = filter.tag,
+                                hiddenTags = filter.hiddenTags.toList(),
+                                query = filter.query,
+                                caseSensitive = filter.caseSensitive,
+                            ))
+                            appliedPreset = name
+                            presetNameInput = ""
+                        }
+                    }) {
+                        Text("Save", style = MaterialTheme.typography.labelSmall, color = LogScopedColors.Accent)
+                    }
+                    TextButton(onClick = { presetNameInput = "" }) {
+                        Text("Cancel", style = MaterialTheme.typography.labelSmall, color = LogScopedColors.Muted)
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = { filter = LogFilter(); showFilterModal = false }) {
                     Text("Reset", color = LogScopedColors.Muted)
@@ -616,8 +916,70 @@ fun LiveFeedScreen(
             DvnDottedReceiptRow("PID / TID", "${entry.pid} / ${entry.tid}")
             DvnDottedReceiptRow("UID", entry.rawUid)
             Spacer(Modifier.height(10.dp))
+            var isFormatted by remember { mutableStateOf(false) }
+            val prettyJson = formatPrettyJson(entry.message)
+            val showJsonToggle = prettyJson != null
+            if (entry.tag.isNotBlank()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Hide tag - ${entry.tag}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LogScopedColors.Danger,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                    )
+                    IconButton(
+                        onClick = { filter = filter.copy(hiddenTags = filter.hiddenTags + entry.tag) },
+                    ) {
+                        Icon(Icons.Outlined.Close, contentDescription = "Hide tag ${entry.tag}", tint = LogScopedColors.Danger, modifier = Modifier.size(16.dp))
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+            if (showJsonToggle) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "View:",
+                        style = MaterialTheme.typography.labelSmall.copy(color = LogScopedColors.Muted),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp, 30.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (isFormatted) LogScopedColors.Accent.copy(alpha = 0.16f) else Color.Transparent)
+                            .border(1.dp, if (isFormatted) LogScopedColors.Accent else LogScopedColors.Border.copy(alpha = 0.50f), RoundedCornerShape(16.dp))
+                            .clickable { isFormatted = !isFormatted },
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(
+                                "Raw",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = if (!isFormatted) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (!isFormatted) LogScopedColors.Accent else LogScopedColors.Muted,
+                                ),
+                            )
+                            Text(
+                                "Formatted",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = if (isFormatted) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (isFormatted) LogScopedColors.Accent else LogScopedColors.Muted,
+                                ),
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
             SelectionContainer {
-                EvidenceCard(entry.message)
+                EvidenceCard(if (showJsonToggle && isFormatted) prettyJson else entry.message)
             }
             Spacer(Modifier.height(14.dp))
             WarmButton(
@@ -639,6 +1001,15 @@ fun LiveFeedScreen(
                     pickedEntry = null
                 },
                 tone = LogScopedColors.Accent,
+            )
+            Spacer(Modifier.height(8.dp))
+            WarmOutlinedButton(
+                text = "Filter from this line",
+                onClick = {
+                    filter = filter.copy(tag = entry.tag, query = entry.message.take(40).trimEnd())
+                    pickedEntry = null
+                },
+                tone = LogScopedColors.Warning,
             )
             TextButton(onClick = { pickedEntry = null }, modifier = Modifier.fillMaxWidth()) {
                 Text("Close", style = MaterialTheme.typography.labelMedium, color = LogScopedColors.Muted)
@@ -791,20 +1162,41 @@ private fun FeedHeroCard(
 }
 
 @Composable
-private fun LogRow(
+internal fun LogRow(
     attributed: AttributedLogEntry,
     showAppPrefix: Boolean,
     showPidTid: Boolean,
     timeFormat: SimpleDateFormat,
+    softWrap: Boolean,
+    compact: Boolean,
+    highlight: Boolean,
+    highlightQuery: String,
+    caseSensitive: Boolean,
     onClick: () -> Unit,
 ) {
     val entry = attributed.entry
     val color = levelColor(entry.level)
-    val appPrefix = if (showAppPrefix) {
+    val appPrefix = if (showAppPrefix && !compact) {
         attributed.packages.sorted().firstOrNull()?.substringAfterLast('.') ?: entry.rawUid
     } else null
-    // Avoid screaming SHARED on every UID 1000 Android system row.
     val showSharedBadge = attributed.shared && (entry.uid == null || entry.uid >= 10_000)
+
+    val messageText = if (highlight) {
+        val idx = if (caseSensitive) entry.message.indexOf(highlightQuery) else entry.message.lowercase().indexOf(highlightQuery.lowercase())
+        if (idx >= 0 && highlightQuery.isNotBlank()) {
+            buildAnnotatedString {
+                append(entry.message.substring(0, idx))
+                withStyle(SpanStyle(background = LogScopedColors.Warning.copy(alpha = 0.30f))) {
+                    append(entry.message.substring(idx, idx + highlightQuery.length))
+                }
+                append(entry.message.substring(idx + highlightQuery.length))
+            }
+        } else {
+            AnnotatedString(entry.message)
+        }
+    } else {
+        AnnotatedString(entry.message)
+    }
 
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(
@@ -812,14 +1204,16 @@ private fun LogRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            Text(
-                timeFormat.format(Date(entry.epochSeconds * 1_000L)),
-                modifier = Modifier.width(56.dp),
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.sp),
-                color = LogScopedColors.Faint,
-                maxLines = 1,
-                softWrap = false,
-            )
+            if (!compact) {
+                Text(
+                    timeFormat.format(Date(entry.epochSeconds * 1_000L)),
+                    modifier = Modifier.width(56.dp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.sp),
+                    color = LogScopedColors.Faint,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
             Box(
                 modifier = Modifier
                     .size(17.dp)
@@ -868,9 +1262,13 @@ private fun LogRow(
                     if (attributed.truncated) CompactBadge("Truncated", LogScopedColors.Warning)
                 }
                 Text(
-                    entry.message,
+                    text = messageText,
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal, lineHeight = 15.sp, letterSpacing = 0.sp),
                     color = LogScopedColors.Text,
+                    modifier = if (softWrap) Modifier else Modifier.horizontalScroll(ScrollState(0)),
+                    maxLines = if (softWrap) Int.MAX_VALUE else 1,
+                    softWrap = softWrap,
+                    overflow = if (softWrap) TextOverflow.Visible else TextOverflow.Ellipsis,
                 )
             }
         }
@@ -882,7 +1280,30 @@ private fun LogRow(
     }
 }
 
-private fun levelColor(level: LogLevel): Color = when (level) {
+@Composable
+private fun PidDividerRow(text: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .background(LogScopedColors.Background),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelSmall,
+            color = LogScopedColors.Muted,
+            modifier = Modifier.padding(horizontal = DvnDimens.Gutter),
+        )
+        HorizontalDivider(
+            modifier = Modifier.fillMaxWidth(),
+            thickness = 0.5.dp,
+            color = LogScopedColors.Border.copy(alpha = 0.40f),
+        )
+    }
+}
+
+internal fun levelColor(level: LogLevel): Color = when (level) {
     LogLevel.VERBOSE -> LogScopedColors.Faint
     LogLevel.DEBUG -> LogScopedColors.Success
     LogLevel.INFO -> LogScopedColors.Info
@@ -890,7 +1311,14 @@ private fun levelColor(level: LogLevel): Color = when (level) {
     LogLevel.ERROR, LogLevel.FATAL, LogLevel.ASSERT -> LogScopedColors.Danger
 }
 
-private fun levelName(level: LogLevel): String = when (level) {
+private fun entryMatchesQuery(entry: LogEntry, query: String, caseSensitive: Boolean): Boolean {
+    val q = if (caseSensitive) query else query.lowercase()
+    val msg = if (caseSensitive) entry.message else entry.message.lowercase()
+    val tag = if (caseSensitive) entry.tag else entry.tag.lowercase()
+    return q.isNotBlank() && (msg.contains(q) || tag.contains(q))
+}
+
+internal fun levelName(level: LogLevel): String = when (level) {
     LogLevel.VERBOSE -> "Verbose"
     LogLevel.DEBUG -> "Debug"
     LogLevel.INFO -> "Information"
@@ -899,3 +1327,48 @@ private fun levelName(level: LogLevel): String = when (level) {
     LogLevel.FATAL -> "Fatal"
     LogLevel.ASSERT -> "Assertion"
 }
+
+@Composable
+private fun SeverityRail(
+    lazyListState: LazyListState,
+    displayedSize: Int,
+    levelForIndex: (Int) -> LogLevel,
+) {
+    if (displayedSize < 40) return
+    // One Canvas draws every tick and the scroll thumb: thousands of tiny
+    // composables would stall the feed on 5,000+ line buffers.
+    Canvas(modifier = Modifier.width(4.dp).fillMaxHeight()) {
+        val height = size.height
+        val width = size.width
+        // Bucket positions so 20,000 lines never mean 20,000 draw calls.
+        val bucketCount = 400
+        val bucketSize = (displayedSize + bucketCount - 1) / bucketCount
+        var index = 0
+        while (index < displayedSize) {
+            val end = minOf(index + bucketSize, displayedSize)
+            var worst: LogLevel = LogLevel.INFO
+            for (i in index until end) {
+                val level = levelForIndex(i)
+                if (level == LogLevel.ERROR || level == LogLevel.FATAL || level == LogLevel.ASSERT) {
+                    worst = level
+                    break
+                }
+                if (level == LogLevel.WARNING && worst != LogLevel.ERROR) worst = level
+            }
+            if (worst == LogLevel.ERROR || worst == LogLevel.FATAL || worst == LogLevel.ASSERT) {
+                drawRect(LogScopedColors.Danger, topLeft = Offset(0f, index.toFloat() / displayedSize * height), size = Size(width, maxOf(1f, height * bucketSize / displayedSize)))
+            } else if (worst == LogLevel.WARNING) {
+                drawRect(LogScopedColors.Warning, topLeft = Offset(0f, index.toFloat() / displayedSize * height), size = Size(width, maxOf(1f, height * bucketSize / displayedSize)))
+            }
+            index = end
+        }
+        val thumbY = lazyListState.firstVisibleItemIndex.toFloat() / displayedSize.coerceAtLeast(1) * height
+        drawRoundRect(
+            LogScopedColors.Accent,
+            topLeft = Offset(0f, thumbY.coerceIn(0f, height - 24f)),
+            size = Size(width, 24f),
+            cornerRadius = CornerRadius(width / 2f),
+        )
+    }
+}
+

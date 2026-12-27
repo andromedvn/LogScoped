@@ -52,4 +52,4 @@ private class ShizukuRemoteLogProcess(private val process: ShizukuRemoteProcess)
 }
 
 fun Context.hasReadLogs(): Boolean =
-    checkCallingOrSelfPermission("android.permission.READ_LOGS") == PackageManager.PERMISSION_GRANTED
+    checkSelfPermission("android.permission.READ_LOGS") == PackageManager.PERMISSION_GRANTED

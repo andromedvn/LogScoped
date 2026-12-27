@@ -6,8 +6,8 @@
     android:viewportHeight="124">
     <!-- Match the color foreground's optical scale. -->
     <group
-        android:scaleX="0.35"
-        android:scaleY="0.35"
+        android:scaleX="0.54"
+        android:scaleY="0.54"
         android:pivotX="62"
         android:pivotY="62">
         <path

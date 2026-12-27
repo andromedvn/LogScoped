@@ -219,4 +219,37 @@ class RecordingControllerTest {
         controller.deleteAll()
         assertTrue(controller.listRecordings().isEmpty())
     }
+
+    @Test
+    fun `error and warning counts persist across listRecordings`() {
+        val controller = RecordingController(registry(), temp, now = { 1_000 })
+        controller.start("example.hat", LogFilter())
+        controller.accept(entry(10241, "fine"))
+        controller.accept(LogEntry(101, 0, 10241, "10241", 10, 10, LogLevel.WARNING, "Sync", "warned", "warned"))
+        controller.accept(LogEntry(102, 0, 10241, "10241", 10, 10, LogLevel.ERROR, "Sync", "failed", "failed"))
+        controller.accept(LogEntry(103, 0, 10241, "10241", 10, 10, LogLevel.ERROR, "Sync", "failed again", "failed again"))
+        val saved = controller.stop()
+        assertEquals(2, saved.errorCount)
+        assertEquals(1, saved.warningCount)
+        val listed = controller.listRecordings().single()
+        assertEquals(2, listed.errorCount)
+        assertEquals(1, listed.warningCount)
+    }
+
+    @Test
+    fun `legacy metadata without count keys loads as unknown minus one`() {
+        val controller = RecordingController(registry(), temp, now = { 1_000 })
+        controller.start("example.hat", LogFilter())
+        controller.accept(entry(10241, "keep"))
+        val saved = controller.stop()
+        val metadata = temp.resolve("${saved.id}.meta")
+        val legacy = Files.readAllLines(metadata).filterNot { line ->
+            line.startsWith("errorCount\t") || line.startsWith("warningCount\t")
+        }
+        Files.write(metadata, legacy, Charsets.UTF_8)
+
+        val listed = controller.listRecordings().single()
+        assertEquals(-1, listed.errorCount)
+        assertEquals(-1, listed.warningCount)
+    }
 }

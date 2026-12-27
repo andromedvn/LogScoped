@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import andromedvn.logscoped.access.AccessBackend
 import andromedvn.logscoped.access.AndroidShizukuAccess
+import andromedvn.logscoped.access.CaptureState
 import andromedvn.logscoped.access.LogCaptureService
 import andromedvn.logscoped.access.hasReadLogs
 import androidx.compose.foundation.lazy.LazyListState
@@ -40,10 +41,12 @@ import andromedvn.logscoped.logs.AttributedLogEntry
 import andromedvn.logscoped.logs.LiveLogRepository
 import andromedvn.logscoped.logs.LogFilter
 import andromedvn.logscoped.recordings.ExportWorker
+import andromedvn.logscoped.recordings.RecordingImporter
 import andromedvn.logscoped.recordings.RecordingInfo
 import andromedvn.logscoped.ui.AccessErrorScreen
 import andromedvn.logscoped.ui.AdbHelpScreen
 import andromedvn.logscoped.ui.AppSettingsStore
+import andromedvn.logscoped.ui.SavedSortOrder
 import andromedvn.logscoped.ui.AppTourRegistry
 import andromedvn.logscoped.ui.AppTourState
 import andromedvn.logscoped.ui.DevSettingsScreen
@@ -57,6 +60,7 @@ import andromedvn.logscoped.ui.LogScopedSplashScreen
 import andromedvn.logscoped.ui.LogScopedTourSteps
 import andromedvn.logscoped.ui.OnboardingScreen
 import andromedvn.logscoped.ui.RecordingsScreen
+import andromedvn.logscoped.ui.SavedLogViewerScreen
 import andromedvn.logscoped.ui.SettingsScreen
 import andromedvn.logscoped.ui.TourStepOverlay
 import andromedvn.logscoped.ui.generateMonochromaticHexPalette
@@ -76,6 +80,7 @@ private enum class RootScreen {
     APPS,
     FEED,
     SAVED,
+    SAVED_LOG_VIEWER,
     INCIDENTS,
     INCIDENT_DETAIL,
     SETTINGS,
@@ -101,13 +106,57 @@ class MainActivity : ComponentActivity() {
     private val bufferSize by lazy { mutableIntStateOf(appSettings.bufferSize()) }
     private val maxRecordingMiB by lazy { mutableIntStateOf(appSettings.maxRecordingMiB()) }
     private val crashNotifications by lazy { mutableStateOf(appSettings.crashNotifications()) }
+    private val autoStopOnCrash by lazy { mutableStateOf(appSettings.autoStopOnCrash()) }
+    private val logcatBuffers by lazy { mutableStateOf(appSettings.logcatBuffers()) }
+    private val savedSortOrder by lazy {
+        mutableStateOf(SavedSortOrder.entries.firstOrNull { it.preference == appSettings.savedSortOrder() } ?: SavedSortOrder.NEWEST)
+    }
     private val includeDeviceInfo by lazy { mutableStateOf(appSettings.includeDeviceInfo()) }
+    private val redactSecrets by lazy { mutableStateOf(appSettings.redactSecrets()) }
     private val showPidTid by lazy { mutableStateOf(appSettings.showPidTid()) }
+    private val feedSoftWrap by lazy { mutableStateOf(appSettings.softWrap()) }
+    private val feedCompact by lazy { mutableStateOf(appSettings.compactView()) }
     private val verboseDiagnostics by lazy { mutableStateOf(appSettings.verboseDiagnostics()) }
 
     private var pendingRecording: RecordingInfo? = null
     private var pendingIncident: IncidentGroup? = null
     private var pendingZip = true
+
+    private val importLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                Thread {
+                    val result = runCatching {
+                        val app = application as LogScopedApp
+                        val bytes = contentResolver.openInputStream(uri)?.use { input -> input.readBytes() }
+                            ?: throw IllegalArgumentException("Cannot read the selected file")
+                        val name = contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                            val idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                            if (idx >= 0 && cursor.moveToFirst()) cursor.getString(idx) else null
+                        }
+                        val importer = RecordingImporter(
+                            app.recordingController,
+                            app.filesDir.toPath().resolve("recordings"),
+                            { System.currentTimeMillis() / 1000L },
+                        )
+                        val isZip = (name?.endsWith(".zip", true) == true) ||
+                            (contentResolver.getType(uri) == "application/zip")
+                        if (isZip) {
+                            importer.importStream(java.io.ByteArrayInputStream(bytes), name ?: "Imported", isZip = true)
+                        } else {
+                            importer.importStream(java.io.ByteArrayInputStream(bytes), name ?: "Imported", isZip = false)
+                        }
+                    }
+                    runOnUiThread {
+                        val message = result.fold(
+                            onSuccess = { "Imported ${it.displayName}" },
+                            onFailure = { error -> error.message ?: "Import failed" },
+                        )
+                        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                    }
+                }.start()
+            }
+        }
 
     private val exportZipLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         uri?.let(::enqueueExport)
@@ -202,21 +251,40 @@ class MainActivity : ComponentActivity() {
                 var incidentCount by remember { mutableIntStateOf(0) }
                 var savedFileCount by remember { mutableIntStateOf(0) }
                 var storageUsedBytes by remember { mutableLongStateOf(0L) }
+                var savedFilesBytes by remember { mutableLongStateOf(0L) }
+                var incidentBytesUsed by remember { mutableLongStateOf(0L) }
                 val reducedMotion = remember { isSystemAnimationDisabled() }
                 val app = application as LogScopedApp
 
                 LaunchedEffect(Unit) {
                     while (true) {
                         val counts = withContext(Dispatchers.IO) {
-                            Triple(
-                                app.incidentStorage.listGroups().size,
-                                app.recordingController.listRecordings().size,
-                                app.totalStorageUsedBytes(),
-                            )
+                            val incidentCount = app.incidentStorage.groupCount()
+                            // File-tree walks only run while a storage-aware screen is
+                            // visible; the cheap incident count serves the badge alone.
+                            val storageVisible = currentScreen() == RootScreen.SETTINGS ||
+                                currentScreen() == RootScreen.DEV_SETTINGS
+                            if (!storageVisible) {
+                                listOf(incidentCount)
+                            } else {
+                                val saved = app.savedFilesBytes()
+                                val incidents = app.incidentsBytes()
+                                listOf(
+                                    incidentCount,
+                                    app.recordingController.listRecordings().size,
+                                    saved + incidents,
+                                    saved,
+                                    incidents,
+                                )
+                            }
                         }
-                        incidentCount = counts.first
-                        savedFileCount = counts.second
-                        storageUsedBytes = counts.third
+                        incidentCount = counts[0] as Int
+                        if (counts.size == 5) {
+                            savedFileCount = counts[1] as Int
+                            storageUsedBytes = counts[2] as Long
+                            savedFilesBytes = counts[3] as Long
+                            incidentBytesUsed = counts[4] as Long
+                        }
                         delay(1_500)
                     }
                 }
@@ -304,7 +372,17 @@ class MainActivity : ComponentActivity() {
                                     onStartRecording = ::startRecording,
                                     onStopRecording = ::stopRecording,
                                     onBack = { screenName.value = RootScreen.APPS.name },
-                                )
+                                    softWrap = feedSoftWrap.value,
+                                    onSoftWrapChange = {
+                                        appSettings.setSoftWrap(it)
+                                        feedSoftWrap.value = it
+                                    },
+                                    compact = feedCompact.value,
+                                    onCompactChange = {
+                                        appSettings.setCompactView(it)
+                                        feedCompact.value = it
+                                    },
+                                    )
                             }
                             RootScreen.SAVED -> RecordingsScreen(
                                 controller = app.recordingController,
@@ -318,7 +396,57 @@ class MainActivity : ComponentActivity() {
                                 onDelete = { recording -> deleteRecording(recording.id) },
                                 onApps = { screenName.value = RootScreen.APPS.name },
                                 onIncidents = { screenName.value = RootScreen.INCIDENTS.name },
+                                redactSecrets = redactSecrets.value,
+                                onRedactSecretsChange = {
+                                    appSettings.setRedactSecrets(it)
+                                    redactSecrets.value = it
+                                },
+                                savedSortOrder = savedSortOrder.value,
+                                onViewRecording = { recording ->
+                                    viewerRecording = recording
+                                    screenName.value = RootScreen.SAVED_LOG_VIEWER.name
+                                },
+                                onRenameRecording = ::renameRecording,
+                                onImport = { importLauncher.launch(arrayOf("text/plain", "application/octet-stream", "application/zip")) },
                             )
+                            RootScreen.SAVED_LOG_VIEWER -> {
+                                val target = viewerRecording
+                                if (target == null) {
+                                    screenName.value = RootScreen.SAVED.name
+                                } else {
+                                    SavedLogViewerScreen(
+                                        recording = target,
+                                        apps = installedApps.value,
+                                        softWrap = feedSoftWrap.value,
+                                        onSoftWrapChange = {
+                                            appSettings.setSoftWrap(it)
+                                            feedSoftWrap.value = it
+                                        },
+                                        compact = feedCompact.value,
+                                        onCompactChange = {
+                                            appSettings.setCompactView(it)
+                                            feedCompact.value = it
+                                        },
+                                        onRename = { name ->
+                                            renameRecording(target, name)
+                                        },
+                                        onSaveSnippet = { bytes, suggestedName ->
+                                            Thread {
+                                                val result = runCatching { app.recordingController.importRecording(bytes, suggestedName) }
+                                                runOnUiThread {
+                                                    val message = result.fold(
+                                                        onSuccess = { "Snippet saved" },
+                                                        onFailure = { error -> error.message ?: "Snippet save failed" },
+                                                    )
+                                                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+                                                }
+                                            }.start()
+                                        },
+                                        onExport = ::beginExportRecording,
+                                        onBack = { screenName.value = RootScreen.SAVED.name },
+                                    )
+                                }
+                            }
                             RootScreen.INCIDENTS -> IncidentsScreen(
                                 storage = app.incidentStorage,
                                 apps = installedApps.value,
@@ -339,6 +467,13 @@ class MainActivity : ComponentActivity() {
                                         onExport = { zip -> beginExportIncident(group, zip) },
                                         includeDeviceInfo = includeDeviceInfo.value,
                                         onIncludeDeviceInfoChange = ::updateIncludeDeviceInfo,
+                                        redactSecrets = redactSecrets.value,
+                                        onRedactSecretsChange = {
+                                            appSettings.setRedactSecrets(it)
+                                            redactSecrets.value = it
+                                        },
+                                        installedAppLabel = installedApps.value.firstOrNull { it.packageName in group.packages }?.label,
+                                        installedAppVersion = null,
                                         onDelete = ::deleteSelectedIncident,
                                     )
                                 } else {
@@ -355,8 +490,24 @@ class MainActivity : ComponentActivity() {
                                 bufferSize = bufferSize.intValue,
                                 maxRecordingMiB = maxRecordingMiB.intValue,
                                 crashNotifications = crashNotifications.value,
+                                autoStopOnCrash = autoStopOnCrash.value,
+                                onAutoStopOnCrashChange = {
+                                    appSettings.setAutoStopOnCrash(it)
+                                    autoStopOnCrash.value = it
+                                },
+                                logcatBuffers = logcatBuffers.value,
+                                onLogcatBuffersChange = ::updateLogcatBuffers,
+                                savedSortOrder = savedSortOrder.value,
+                                onSavedSortOrderChange = ::updateSavedSortOrder,
                                 includeDeviceInfo = includeDeviceInfo.value,
                                 storageUsedBytes = storageUsedBytes,
+                                savedBytes = savedFilesBytes,
+                                savedCount = savedFileCount,
+                                incidentBytes = incidentBytesUsed,
+                                incidentCount = incidentCount,
+                                storageProgress = if (storageUsedBytes > 0L) {
+                                    savedFilesBytes.toFloat() / storageUsedBytes.toFloat()
+                                } else 0f,
                                 onSeedHexChange = ::updateSeedHex,
                                 onThemeModeChange = ::updateThemeMode,
                                 onBackgroundModeChange = ::updateBackgroundMode,
@@ -555,7 +706,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIncidentLink(intent: Intent?) {
-        val signature = intent?.getStringExtra(EXTRA_INCIDENT_SIGNATURE) ?: return
+        // Only the explicit incident action may carry the signature extra, so a
+        // crafted launch intent cannot jump the UI to an arbitrary incident.
+        if (intent?.action != ACTION_OPEN_INCIDENT) return
+        val signature = intent.getStringExtra(EXTRA_INCIDENT_SIGNATURE) ?: return
         Thread {
             val group = (application as LogScopedApp).incidentStorage.getGroup(signature)
             runOnUiThread { group?.let(::openIncident) }
@@ -691,6 +845,43 @@ class MainActivity : ComponentActivity() {
         else exportPlainLauncher.launch("LogScoped-$safeName-${recording.id}.log")
     }
 
+    private var viewerRecording: RecordingInfo? = null
+
+    private fun renameRecording(recording: RecordingInfo, newName: String) {
+        Thread {
+            val result = runCatching {
+                (application as LogScopedApp).recordingController.renameRecording(recording.id, newName)
+            }
+            runOnUiThread {
+                val message = result.fold(
+                    onSuccess = { "Renamed" },
+                    onFailure = { error -> error.message ?: "Rename failed" },
+                )
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+            }
+        }.start()
+    }
+
+    private fun updateSavedSortOrder(order: SavedSortOrder) {
+        appSettings.setSavedSortOrder(order.preference)
+        savedSortOrder.value = order
+    }
+
+    private fun updateLogcatBuffers(next: Set<String>) {
+        appSettings.setLogcatBuffers(next)
+        logcatBuffers.value = appSettings.logcatBuffers()
+        val app = application as LogScopedApp
+        if (app.captureState == CaptureState.RUNNING || app.captureState == CaptureState.STARTING) {
+            // Restart capture cleanly so the new buffer whitelist applies.
+            startService(Intent(this, LogCaptureService::class.java).setAction(LogCaptureService.ACTION_STOP))
+            startForegroundService(
+                Intent(this, LogCaptureService::class.java)
+                    .setAction(LogCaptureService.ACTION_START)
+                    .putExtra(LogCaptureService.EXTRA_BACKEND, appSettings.accessBackend()),
+            )
+        }
+    }
+
     private fun beginExportIncident(group: IncidentGroup, zip: Boolean) {
         pendingRecording = null
         pendingIncident = group
@@ -705,6 +896,7 @@ class MainActivity : ComponentActivity() {
             recordingId = pendingRecording?.id,
             incidentSignature = pendingIncident?.signature,
             includeDeviceInfo = includeDeviceInfo.value,
+            redactSecrets = redactSecrets.value,
             format = if (pendingZip) "zip" else "plain",
         )
         Toast.makeText(this, "Export queued", Toast.LENGTH_SHORT).show()

@@ -48,6 +48,16 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Local per-app log capture" />
         </service>
+        <service
+            android:name=".access.LogCaptureTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_logscoped_notification"
+            android:label="Log capture"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"

@@ -1,6 +1,7 @@
 package andromedvn.logscoped.access
 
 import andromedvn.logscoped.logs.LogProcess
+import andromedvn.logscoped.logs.LogcatBuffer
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import kotlin.test.Test
@@ -46,8 +47,34 @@ class ShizukuLogcatExecutorTest {
         executor.start()
         executor.startAfter(1796630921, 5670000)
         assertEquals("4 MiB", executor.readBufferInfo())
-        assertEquals(listOf("logcat", "-v", "uid", "-v", "epoch"), launcher.commands[0])
-        assertEquals(listOf("logcat", "-v", "uid", "-v", "epoch", "-T", "1796630921.005670000"), launcher.commands[1])
+        assertEquals(
+            listOf("logcat", "-v", "uid", "-v", "epoch", "-b", "main", "-b", "system", "-b", "crash"),
+            launcher.commands[0],
+        )
+        assertEquals(
+            listOf("logcat", "-v", "uid", "-v", "epoch", "-T", "1796630921.005670000", "-b", "main", "-b", "system", "-b", "crash"),
+            launcher.commands[1],
+        )
         assertEquals(listOf("logcat", "-g"), launcher.commands[2])
+    }
+
+    @Test
+    fun `selected buffer whitelist reaches the argv for both start modes`() {
+        val launcher = FakeLauncher()
+        val executor = ShizukuLogcatExecutor(
+            FakeAccess(),
+            launcher,
+            buffers = { setOf(LogcatBuffer.MAIN, LogcatBuffer.RADIO) },
+        )
+        executor.start()
+        executor.startAfter(100, 5)
+        assertEquals(
+            listOf("logcat", "-v", "uid", "-v", "epoch", "-b", "main", "-b", "radio"),
+            launcher.commands[0],
+        )
+        assertEquals(
+            listOf("logcat", "-v", "uid", "-v", "epoch", "-T", "100.000000005", "-b", "main", "-b", "radio"),
+            launcher.commands[1],
+        )
     }
 }

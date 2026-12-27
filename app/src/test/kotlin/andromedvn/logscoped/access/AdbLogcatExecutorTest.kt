@@ -1,6 +1,7 @@
 package andromedvn.logscoped.access
 
 import andromedvn.logscoped.logs.LogProcess
+import andromedvn.logscoped.logs.LogcatBuffer
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import kotlin.test.Test
@@ -31,6 +32,19 @@ class AdbLogcatExecutorTest {
         assertEquals(0, launcher.commands.size)
 
         AdbLogcatExecutor({ true }, launcher).startAfter(100, 5)
-        assertEquals(listOf("logcat", "-v", "uid", "-v", "epoch", "-T", "100.000000005"), launcher.commands.single())
+        assertEquals(
+            listOf("logcat", "-v", "uid", "-v", "epoch", "-T", "100.000000005", "-b", "main", "-b", "system", "-b", "crash"),
+            launcher.commands[0],
+        )
+    }
+
+    @Test
+    fun `selected buffer whitelist reaches the argv`() {
+        val launcher = FakeLauncher()
+        AdbLogcatExecutor({ true }, launcher, buffers = { setOf(LogcatBuffer.EVENTS) }).start()
+        assertEquals(
+            listOf("logcat", "-v", "uid", "-v", "epoch", "-b", "events"),
+            launcher.commands.single(),
+        )
     }
 }

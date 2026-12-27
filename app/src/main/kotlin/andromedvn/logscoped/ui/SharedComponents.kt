@@ -81,23 +81,28 @@ fun RootHeader(
     brandAccessory: @Composable RowScope.() -> Unit = {},
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(modifier = Modifier.weight(1f).then(titleModifier)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    kicker,
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
-                    color = LogScopedColors.Accent,
-                    maxLines = 1,
-                )
-                brandAccessory()
+    // The subtitle spans the full width beneath the title+action row so long lines
+    // (e.g. "Kept on this phone until you delete them") never squeeze against
+    // trailing header buttons.
+    Column(modifier = Modifier.fillMaxWidth().then(titleModifier)) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        kicker,
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
+                        color = LogScopedColors.Accent,
+                        maxLines = 1,
+                    )
+                    brandAccessory()
+                }
+                Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 1)
             }
-            Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 1)
-            if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = LogScopedColors.Muted, maxLines = 1)
-            }
+            trailing()
         }
-        trailing()
+        if (subtitle != null) {
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = LogScopedColors.Muted, maxLines = 1)
+        }
     }
 }
 

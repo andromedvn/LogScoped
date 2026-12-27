@@ -4,6 +4,12 @@ import android.content.Context
 import andromedvn.logscoped.access.AccessBackend
 import androidx.core.content.edit
 
+enum class SavedSortOrder(val preference: String, val label: String) {
+    NEWEST("newest", "Newest"),
+    OLDEST("oldest", "Oldest"),
+    LARGEST("largest", "Largest"),
+}
+
 class AppSettingsStore(
     private val reader: (String, Boolean) -> Boolean,
     private val writer: (String, Boolean) -> Unit,
@@ -73,6 +79,12 @@ class AppSettingsStore(
         }
     }
 
+    fun savedSortOrder(): String = stringReader(KEY_SAVED_SORT_ORDER, SavedSortOrder.NEWEST.preference)
+
+    fun setSavedSortOrder(value: String) {
+        if (SavedSortOrder.entries.any { it.preference == value }) stringWriter(KEY_SAVED_SORT_ORDER, value)
+    }
+
     fun pauseOnLowBattery(): Boolean = reader(KEY_PAUSE_LOW_BATTERY, true)
     fun setPauseOnLowBattery(value: Boolean) = writer(KEY_PAUSE_LOW_BATTERY, value)
 
@@ -109,6 +121,29 @@ class AppSettingsStore(
     fun verboseDiagnostics(): Boolean = reader(KEY_VERBOSE_DIAGNOSTICS, false)
     fun setVerboseDiagnostics(value: Boolean) = writer(KEY_VERBOSE_DIAGNOSTICS, value)
 
+    fun softWrap(): Boolean = reader(KEY_SOFT_WRAP, true)
+    fun setSoftWrap(value: Boolean) = writer(KEY_SOFT_WRAP, value)
+
+    fun compactView(): Boolean = reader(KEY_COMPACT_VIEW, false)
+    fun setCompactView(value: Boolean) = writer(KEY_COMPACT_VIEW, value)
+
+    fun autoStopOnCrash(): Boolean = reader(KEY_AUTO_STOP_ON_CRASH, false)
+    fun setAutoStopOnCrash(value: Boolean) = writer(KEY_AUTO_STOP_ON_CRASH, value)
+
+    fun redactSecrets(): Boolean = reader(KEY_REDACT_SECRETS, false)
+    fun setRedactSecrets(value: Boolean) = writer(KEY_REDACT_SECRETS, value)
+
+    fun logcatBuffers(): Set<String> {
+        val raw = stringReader(KEY_LOGCAT_BUFFERS, DEFAULT_LOGCAT_BUFFERS)
+        val parsed = raw.split(',').map { it.trim().lowercase() }.filter { it in LOGCAT_BUFFER_NAMES }.toSet()
+        return if (parsed.isEmpty()) DEFAULT_LOGCAT_BUFFERS.split(',').toSet() else parsed
+    }
+
+    fun setLogcatBuffers(values: Set<String>) {
+        val cleaned = values.map { it.trim().lowercase() }.filter { it in LOGCAT_BUFFER_NAMES }.toSet()
+        if (cleaned.isNotEmpty()) stringWriter(KEY_LOGCAT_BUFFERS, cleaned.sorted().joinToString(","))
+    }
+
     companion object {
         const val PREFERENCES_NAME = "app_settings"
         const val MODE_STATIC = "static"
@@ -116,6 +151,8 @@ class AppSettingsStore(
         const val BG_ALWAYS_ON = "always_on"
         const val BG_WHILE_OPEN = "while_open"
         const val DEFAULT_SEED_HEX = "#FF8000"
+        const val DEFAULT_LOGCAT_BUFFERS = "crash,main,system"
+        val LOGCAT_BUFFER_NAMES = setOf("main", "system", "crash", "events", "radio")
         val BUFFER_SIZE_OPTIONS = listOf(1_000, 2_000, 5_000)
         val RECORDING_CAP_OPTIONS_MIB = listOf(32, 64, 128, 256)
 
@@ -133,5 +170,11 @@ class AppSettingsStore(
         private const val KEY_SEEN_TOUR = "has_seen_tour"
         private const val KEY_SHOW_PID_TID = "show_pid_tid"
         private const val KEY_VERBOSE_DIAGNOSTICS = "verbose_diagnostics"
+        private const val KEY_SOFT_WRAP = "soft_wrap_log_rows"
+        private const val KEY_COMPACT_VIEW = "compact_log_view"
+        private const val KEY_AUTO_STOP_ON_CRASH = "auto_stop_recording_on_crash"
+        private const val KEY_REDACT_SECRETS = "redact_common_secrets_on_export"
+        private const val KEY_SAVED_SORT_ORDER = "saved_sort_order"
+        private const val KEY_LOGCAT_BUFFERS = "logcat_buffers"
     }
 }

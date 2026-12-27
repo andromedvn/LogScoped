@@ -8,8 +8,16 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 object RecordingExporter {
-    fun exportRecording(recording: RecordingInfo, output: OutputStream) {
-        Files.newInputStream(recording.path).use { it.copyTo(output) }
+    fun exportRecording(recording: RecordingInfo, output: OutputStream, redactor: ((String) -> String)? = null) {
+        if (redactor == null) {
+            Files.newInputStream(recording.path).use { it.copyTo(output) }
+            return
+        }
+        Files.newBufferedReader(recording.path, StandardCharsets.UTF_8).use { reader ->
+            reader.lineSequence().forEach { line ->
+                output.write((redactor(line) + "\n").toByteArray(StandardCharsets.UTF_8))
+            }
+        }
     }
 
     fun exportZip(
@@ -17,6 +25,7 @@ object RecordingExporter {
         incident: IncidentGroup?,
         deviceInfo: String?,
         output: OutputStream,
+        redactor: ((String) -> String)? = null,
     ) {
         require(recording != null || incident != null) { "Nothing to export" }
         ZipOutputStream(output).use { zip ->
@@ -33,17 +42,29 @@ object RecordingExporter {
             }
             writeEntry(zip, "manifest.json", manifest)
             recording?.let {
-                writeEntry(zip, "recording.log", Files.readAllBytes(it.path).toString(StandardCharsets.UTF_8))
+                writeEntry(zip, "recording.log", redactFile(it.path, redactor))
                 val metadata = it.path.resolveSibling("${it.id}.meta")
                 if (Files.exists(metadata)) writeEntry(zip, "recording.meta", Files.readAllBytes(metadata).toString(StandardCharsets.UTF_8))
             }
             incident?.let {
                 val json = "{\"type\":${json(it.type.name)},\"packages\":${json(it.packages.joinToString("|"))},\"title\":${json(it.title)},\"signature\":${json(it.signature)},\"firstSeen\":${it.firstSeen},\"lastSeen\":${it.lastSeen},\"occurrenceCount\":${it.occurrenceCount}}"
                 writeEntry(zip, "incident.json", json)
-                writeEntry(zip, "excerpt.log", it.latestExcerpt)
+                writeEntry(zip, "excerpt.log", redactText(it.latestExcerpt, redactor))
             }
             deviceInfo?.let { writeEntry(zip, "device.txt", it) }
         }
+    }
+
+    private fun redactFile(path: java.nio.file.Path, redactor: ((String) -> String)?): String {
+        if (redactor == null) return Files.readAllBytes(path).toString(StandardCharsets.UTF_8)
+        return Files.newBufferedReader(path, StandardCharsets.UTF_8).use { reader ->
+            reader.lineSequence().joinToString("\n") { line -> redactor(line) }
+        }
+    }
+
+    private fun redactText(content: String, redactor: ((String) -> String)?): String {
+        if (redactor == null) return content
+        return content.lineSequence().joinToString("\n") { line -> redactor(line) }
     }
 
     private fun writeEntry(zip: ZipOutputStream, name: String, content: String) {

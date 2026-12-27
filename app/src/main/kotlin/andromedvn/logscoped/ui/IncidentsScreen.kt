@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,10 +43,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import andromedvn.logscoped.BuildConfig
 import andromedvn.logscoped.apps.AppIdentity
 import andromedvn.logscoped.incidents.IncidentGroup
+import andromedvn.logscoped.incidents.IncidentMarkdown
 import andromedvn.logscoped.incidents.IncidentStorage
 import andromedvn.logscoped.incidents.IncidentType
+import andromedvn.logscoped.incidents.LineRedactor
 import andromedvn.logscoped.incidents.OfflineIncidentSummary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -84,9 +88,11 @@ fun IncidentsScreen(
                 subtitle = "Crashes and ANRs saved on this phone",
                 trailing = {
                     if (groups.isNotEmpty()) {
-                        TextButton(onClick = { confirmDeleteAll = true }) {
-                            Text("Delete all", style = MaterialTheme.typography.labelMedium, color = LogScopedColors.Danger)
-                        }
+                        DvnHeaderActionButton(
+                            label = "Delete all",
+                            onClick = { confirmDeleteAll = true },
+                            tone = LogScopedColors.Danger,
+                        )
                     }
                 },
             )
@@ -146,6 +152,9 @@ fun IncidentsScreen(
                         }
                         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             CompactBadge(group.type.name, tone)
+                            if (group.firstSeenVersion == BuildConfig.VERSION_NAME && group.occurrenceCount <= 3) {
+                                CompactBadge("NEW", LogScopedColors.Accent)
+                            }
                             Text("×${group.occurrenceCount}", style = MaterialTheme.typography.labelMedium, color = LogScopedColors.Accent)
                         }
                     }
@@ -189,13 +198,35 @@ fun IncidentDetailScreen(
     onExport: (Boolean) -> Unit,
     includeDeviceInfo: Boolean,
     onIncludeDeviceInfoChange: (Boolean) -> Unit,
+    redactSecrets: Boolean,
+    onRedactSecretsChange: (Boolean) -> Unit,
+    installedAppLabel: String?,
+    installedAppVersion: String?,
     onDelete: () -> Unit,
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
+    var showPreview by remember { mutableStateOf(false) }
     val timeFormat = remember { SimpleDateFormat("MMM d · HH:mm:ss", Locale.US) }
     val tone = if (group.type == IncidentType.ANR) LogScopedColors.Warning else LogScopedColors.Danger
     val hint = remember(group) { OfflineIncidentSummary.summarize(group) }
+    val clipboard = androidx.compose.ui.platform.LocalContext.current
+    val markdown = remember(group, redactSecrets, installedAppLabel, installedAppVersion) {
+        val redactor = if (redactSecrets) {
+            val inner = andromedvn.logscoped.utils.LogRedactor()
+            LineRedactor { line -> inner.redact(line) }
+        } else {
+            null
+        }
+        IncidentMarkdown.buildIssueMarkdown(
+            group = group,
+            deviceModel = android.os.Build.MODEL ?: "Unknown device",
+            androidVersion = android.os.Build.VERSION.RELEASE ?: "unknown",
+            installedAppLabel = installedAppLabel,
+            installedAppVersion = installedAppVersion,
+            redactor = redactor,
+        )
+    }
 
     Column(
         Modifier
@@ -229,6 +260,16 @@ fun IncidentDetailScreen(
         }
         VerticalSpace(18)
         WarmButton(
+            text = "Copy as Markdown",
+            onClick = {
+                val manager = clipboard.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                manager?.setPrimaryClip(android.content.ClipData.newPlainText("Log Scoped incident", markdown))
+                android.widget.Toast.makeText(clipboard, "Copied as Markdown", android.widget.Toast.LENGTH_SHORT).show()
+            },
+            leadingIcon = Icons.Outlined.ContentCopy,
+        )
+        VerticalSpace(6)
+        WarmButton(
             text = "Export incident",
             onClick = { showExportDialog = true },
             leadingIcon = Icons.Outlined.Download,
@@ -246,6 +287,15 @@ fun IncidentDetailScreen(
                 checked = includeDeviceInfo,
                 onCheckedChange = onIncludeDeviceInfoChange,
             )
+            SettingsToggleItem(
+                title = "Redact common secrets",
+                subtitle = "Masks common patterns only. Review before sharing.",
+                checked = redactSecrets,
+                onCheckedChange = onRedactSecretsChange,
+            )
+            TextButton(onClick = { showPreview = true }) {
+                Text("Preview", style = MaterialTheme.typography.labelMedium, color = LogScopedColors.Accent)
+            }
             Spacer(Modifier.height(14.dp))
             WarmButton(
                 text = "Export ZIP",
@@ -255,6 +305,42 @@ fun IncidentDetailScreen(
             )
             TextButton(onClick = { showExportDialog = false }, modifier = Modifier.fillMaxWidth()) {
                 Text("Cancel", style = MaterialTheme.typography.labelMedium, color = LogScopedColors.Muted)
+            }
+        }
+    }
+
+    if (showPreview) {
+        DvnOutlinedDialog(onDismissRequest = { showPreview = false }, title = "Export preview") {
+            val previewLines = remember(group, redactSecrets) {
+                val redactor = if (redactSecrets) {
+                    val inner = andromedvn.logscoped.utils.LogRedactor()
+                    LineRedactor { line -> inner.redact(line) }
+                } else {
+                    null
+                }
+                group.latestExcerpt.lineSequence().take(200).map { line ->
+                    redactor?.redact(line) ?: line
+                }.toList()
+            }
+            Text(
+                "First ${previewLines.size} lines of the excerpt, after redaction." +
+                    if (redactSecrets) "" else " Redaction is off.",
+                style = MaterialTheme.typography.labelSmall,
+                color = LogScopedColors.Muted,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                previewLines.joinToString("\n"),
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                color = LogScopedColors.Text,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(320.dp)
+                    .verticalScroll(rememberScrollState()),
+            )
+            Spacer(Modifier.height(12.dp))
+            TextButton(onClick = { showPreview = false }, modifier = Modifier.fillMaxWidth()) {
+                Text("Close", style = MaterialTheme.typography.labelMedium, color = LogScopedColors.Muted)
             }
         }
     }

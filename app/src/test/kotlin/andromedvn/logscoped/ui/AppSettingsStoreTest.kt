@@ -68,4 +68,16 @@ class AppSettingsStoreTest {
         store.setAccessBackend("unknown")
         assertEquals("adb", store.accessBackend())
     }
+
+    @Test
+    fun `saved files order defaults to newest and only valid values persist`() {
+        val store = memoryStore()
+        assertEquals("newest", store.savedSortOrder())
+        store.setSavedSortOrder("oldest")
+        assertEquals("oldest", store.savedSortOrder())
+        store.setSavedSortOrder("largest")
+        assertEquals("largest", store.savedSortOrder())
+        store.setSavedSortOrder("alphabetical")
+        assertEquals("largest", store.savedSortOrder())
+    }
 }

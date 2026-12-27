@@ -3,6 +3,7 @@ package andromedvn.logscoped.recordings
 import andromedvn.logscoped.apps.PackageRegistry
 import andromedvn.logscoped.logs.LogEntry
 import andromedvn.logscoped.logs.LogFilter
+import andromedvn.logscoped.logs.LogcatParser
 import andromedvn.logscoped.logs.LogLevel
 import java.nio.charset.StandardCharsets
 import java.nio.file.AtomicMoveNotSupportedException
@@ -25,6 +26,10 @@ data class RecordingInfo(
     val path: Path,
     val state: RecordingState,
     val reason: String,
+    val displayName: String = "",
+    /** Severity tallies; -1 means unknown (legacy .meta files written before these existed). */
+    val errorCount: Int = -1,
+    val warningCount: Int = -1,
 )
 
 class RecordingController(
@@ -74,6 +79,8 @@ class RecordingController(
             path = directory.resolve("$id.log"),
             state = RecordingState.RECORDING,
             reason = "recording",
+            errorCount = 0,
+            warningCount = 0,
         )
         val entry = Active(info, partial)
         active[id] = entry
@@ -98,6 +105,8 @@ class RecordingController(
         val output = StringBuilder()
         var totalBytes = 0L
         var lines = 0L
+        var errors = 0
+        var warnings = 0
         var hitLimit = false
         for (item in matching) {
             val line = item.raw + "\n"
@@ -112,12 +121,16 @@ class RecordingController(
                 output.append(truncated)
                 totalBytes += truncated.toByteArray(StandardCharsets.UTF_8).size
                 lines++
+                if (countsAsError(item.level)) errors++
+                if (item.level == LogLevel.WARNING) warnings++
                 hitLimit = true
                 break
             }
             output.append(line)
             totalBytes += lineBytes
             lines++
+            if (countsAsError(item.level)) errors++
+            if (item.level == LogLevel.WARNING) warnings++
         }
         val bytes = output.toString().toByteArray(StandardCharsets.UTF_8)
         Files.write(path, bytes)
@@ -133,6 +146,8 @@ class RecordingController(
             path = path,
             state = if (hitLimit) RecordingState.PARTIAL else RecordingState.SAVED,
             reason = if (hitLimit) "size-limit" else "snapshot",
+            errorCount = errors,
+            warningCount = warnings,
         )
         writeMetadata(info)
         stateListener?.invoke(info)
@@ -166,7 +181,12 @@ class RecordingController(
         }
         val bytes = raw.toByteArray(StandardCharsets.UTF_8)
         Files.write(current.partialPath, bytes, StandardOpenOption.APPEND)
-        current.info = info.copy(lineCount = info.lineCount + 1, byteCount = info.byteCount + bytes.size)
+        current.info = info.copy(
+            lineCount = info.lineCount + 1,
+            byteCount = info.byteCount + bytes.size,
+            errorCount = info.errorCount + if (countsAsError(entry.level)) 1 else 0,
+            warningCount = info.warningCount + if (entry.level == LogLevel.WARNING) 1 else 0,
+        )
         stateListener?.invoke(current.info)
         if (current.info.byteCount >= maxBytesLimit) finish(info.id, "size-limit")
         else if (maxDurationMillis > 0 && now() - info.startedAt >= maxDurationMillis) finish(info.id, "duration-limit")
@@ -226,17 +246,28 @@ class RecordingController(
                 val id = partial.fileName.toString().removeSuffix(".part")
                 val path = directory.resolve("$id.log")
                 val previous = runCatching { readMetadata(directory.resolve("$id.meta")) }.getOrNull()
+                val recovered = Files.readAllLines(partial, StandardCharsets.UTF_8)
+                val parser = LogcatParser()
+                var errors = 0
+                var warnings = 0
+                for (line in recovered) {
+                    val parsed = parser.parse(line) ?: continue
+                    if (countsAsError(parsed.level)) errors++
+                    if (parsed.level == LogLevel.WARNING) warnings++
+                }
                 val info = RecordingInfo(
                     id = id,
                     packageName = previous?.packageName ?: "unknown",
                     filter = previous?.filter ?: LogFilter(),
                     startedAt = previous?.startedAt ?: Files.getLastModifiedTime(partial).toMillis(),
                     endedAt = now(),
-                    lineCount = Files.readAllLines(partial, StandardCharsets.UTF_8).size.toLong(),
+                    lineCount = recovered.size.toLong(),
                     byteCount = Files.size(partial),
                     path = path,
                     state = RecordingState.PARTIAL,
                     reason = "interrupted",
+                    errorCount = errors,
+                    warningCount = warnings,
                 )
                 move(partial, path)
                 writeMetadata(info)
@@ -280,6 +311,129 @@ class RecordingController(
                 stream.filter { Files.isRegularFile(it) }.mapToLong { Files.size(it) }.sum()
             }
         }.getOrDefault(0L)
+    }
+
+    /**
+     * Renames a saved recording. [newName] is sanitized (control characters and newlines removed,
+     * trimmed, capped at 80 characters). Throws [IllegalArgumentException] when no recording with
+     * [id] exists.
+     */
+    @Synchronized
+    fun renameRecording(id: String, newName: String): RecordingInfo {
+        val displayName = sanitizeDisplayName(newName)
+        val info = listRecordings().firstOrNull { it.id == id }
+            ?: throw IllegalArgumentException("Unknown recording id: $id")
+        val updated = info.copy(displayName = displayName)
+        writeMetadata(updated)
+        active[id]?.let { active[id] = Active(updated, it.partialPath) }
+        stateListener?.invoke(updated)
+        return updated
+    }
+
+    /**
+     * Backfills error/warning tallies for a legacy recording whose `.meta` predates the
+     * severity counters (both are -1). Counts E/F/A and W lines once and persists the
+     * result, so later UI reads stay instant. Skips active recordings and files above
+     * [maxBackfillBytes]. Returns the updated info, or null when nothing was backfilled.
+     */
+    @Synchronized
+    fun backfillSeverityCounts(id: String, maxBackfillBytes: Long = 4L * 1024L * 1024L): RecordingInfo? {
+        val info = listRecordings().firstOrNull { it.id == id } ?: return null
+        if (info.errorCount != -1 || info.warningCount != -1) return null
+        if (info.state == RecordingState.RECORDING || active.containsKey(id)) return null
+        if (info.byteCount > maxBackfillBytes) return null
+        val path = directory.resolve("${info.id}.log")
+        if (!Files.exists(path)) return null
+        val parser = LogcatParser()
+        var errors = 0
+        var warnings = 0
+        Files.readAllLines(path, StandardCharsets.UTF_8).forEach { line ->
+            val parsed = parser.parse(line) ?: return@forEach
+            if (countsAsError(parsed.level)) errors++
+            if (parsed.level == LogLevel.WARNING) warnings++
+        }
+        val updated = info.copy(errorCount = errors, warningCount = warnings)
+        writeMetadata(updated)
+        stateListener?.invoke(updated)
+        return updated
+    }
+
+    /**
+     * Appends `marker` followed by a newline to every active recording whose package matches
+     * [packageName] (or to all active recordings when [packageName] is [ALL_PACKAGES]).
+     * Writes go to the active `.part` file. Skips recordings that have no remaining byte budget.
+     * Returns the number of recordings the marker was appended to.
+     */
+    @Synchronized
+    fun appendMarkerLine(packageName: String, marker: String): Int {
+        val markerLine = marker + "\n"
+        val markerBytes = markerLine.toByteArray(StandardCharsets.UTF_8)
+        var appended = 0
+        active.values.toList().forEach { current ->
+            val info = current.info
+            // A bookmark belongs to every active recording, whatever its filter.
+            if (packageName != ALL_PACKAGES && info.packageName != packageName && info.packageName != ALL_PACKAGES) return@forEach
+            val remaining = maxBytesLimit - info.byteCount
+            if (remaining <= 0L) return@forEach // skipped: no byte budget left
+            val capacity = remaining.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            val bytes = if (markerBytes.size > capacity) {
+                utf8WithMarker(marker, capacity).toByteArray(StandardCharsets.UTF_8)
+            } else {
+                markerBytes
+            }
+            Files.write(current.partialPath, bytes, StandardOpenOption.APPEND)
+            current.info = info.copy(lineCount = info.lineCount + 1, byteCount = info.byteCount + bytes.size)
+            stateListener?.invoke(current.info)
+            appended++
+        }
+        return appended
+    }
+
+    /**
+     * Imports raw log bytes as a new saved recording under a UUID-based file name.
+     * [displayName] is sanitized the same way as in [renameRecording].
+     */
+    @Synchronized
+    fun importRecording(bytes: ByteArray, displayName: String): RecordingInfo {
+        if (bytes.isEmpty()) throw IllegalArgumentException("Cannot import an empty recording")
+        if (bytes.size > maxBytesLimit) {
+            throw IllegalArgumentException("Imported recording exceeds byte limit: ${bytes.size} > $maxBytesLimit")
+        }
+        Files.createDirectories(directory)
+        val id = UUID.randomUUID().toString()
+        val path = directory.resolve("$id.log")
+        Files.write(path, bytes)
+        val text = String(bytes, StandardCharsets.UTF_8)
+        val parts = text.split('\n')
+        var lines = parts.size
+        while (lines > 0 && parts[lines - 1].isEmpty()) lines--
+        val parser = LogcatParser()
+        var errors = 0
+        var warnings = 0
+        for (index in 0 until lines) {
+            val parsed = parser.parse(parts[index]) ?: continue
+            if (countsAsError(parsed.level)) errors++
+            if (parsed.level == LogLevel.WARNING) warnings++
+        }
+        val timestamp = now()
+        val info = RecordingInfo(
+            id = id,
+            packageName = "",
+            filter = LogFilter(),
+            startedAt = timestamp,
+            endedAt = timestamp,
+            lineCount = lines.toLong(),
+            byteCount = bytes.size.toLong(),
+            path = path,
+            state = RecordingState.SAVED,
+            reason = "imported",
+            displayName = sanitizeDisplayName(displayName),
+            errorCount = errors,
+            warningCount = warnings,
+        )
+        writeMetadata(info)
+        stateListener?.invoke(info)
+        return info
     }
 
     private fun finish(id: String, reason: String): RecordingInfo {
@@ -334,6 +488,9 @@ class RecordingController(
             path = directory.resolve("$id.log"),
             state = RecordingState.valueOf(values.getValue("state")),
             reason = values.getValue("reason"),
+            displayName = values["displayName"].orEmpty(),
+            errorCount = values["errorCount"]?.toIntOrNull() ?: -1,
+            warningCount = values["warningCount"]?.toIntOrNull() ?: -1,
         )
     }
 
@@ -369,8 +526,11 @@ class RecordingController(
             "endedAt\t${info.endedAt}",
             "lines\t${info.lineCount}",
             "bytes\t${info.byteCount}",
+            "errorCount\t${info.errorCount}",
+            "warningCount\t${info.warningCount}",
             "state\t${info.state}",
             "reason\t${info.reason}",
+            "displayName\t${info.displayName}",
             "minimumLevel\t${info.filter.minimumLevel}",
             "exactLevels\t${info.filter.exactLevels.joinToString(",") { it.name }}",
             "tag\t${info.filter.tag.orEmpty()}",
@@ -383,7 +543,21 @@ class RecordingController(
         Files.write(metadata, lines, StandardCharsets.UTF_8)
     }
 
+    private fun sanitizeDisplayName(value: String): String {
+        val cleaned = value
+            .replace('\r', ' ')
+            .replace('\n', ' ')
+            .replace('\t', ' ')
+            .filter { it >= ' ' && it != '\u007F' }
+            .replace(Regex(" {2,}"), " ")
+            .trim()
+        return cleaned.take(80)
+    }
+
     companion object {
         const val ALL_PACKAGES = "*"
     }
 }
+
+private fun countsAsError(level: LogLevel): Boolean =
+    level == LogLevel.ERROR || level == LogLevel.FATAL || level == LogLevel.ASSERT

@@ -40,16 +40,31 @@ class LogCaptureController(
 ) {
     private var state = CaptureState.IDLE
     private var stream: LogStreamHandle? = null
+    private var lastSeenEpochSeconds = -1L
+    private var lastSeenNanosecond = 0
 
     @Synchronized
     fun start(onEntry: (LogEntry) -> Unit) {
         if (state == CaptureState.STARTING || state == CaptureState.RUNNING) return
         transition(CaptureState.STARTING)
         try {
-            val process = executor.start()
+            // First start reads from now; retry reconnects resume right after the latest
+            // timestamp already delivered so a binder restart cannot redump duplicates.
+            // The cursor is the running MAX so slightly out-of-order lines across merged
+            // buffers can never rewind it past still-queued output.
+            val seen = lastSeenEpochSeconds
+            val process = if (seen >= 0L) executor.startAfter(seen, lastSeenNanosecond) else executor.start()
             stream = streamFactory.create(
                 process = process,
-                onEntry = onEntry,
+                onEntry = { entry ->
+                    if (entry.epochSeconds > lastSeenEpochSeconds ||
+                        (entry.epochSeconds == lastSeenEpochSeconds && entry.nanosecond > lastSeenNanosecond)
+                    ) {
+                        lastSeenEpochSeconds = entry.epochSeconds
+                        lastSeenNanosecond = entry.nanosecond
+                    }
+                    onEntry(entry)
+                },
                 onError = { transition(CaptureState.ERROR) },
                 onComplete = {
                     if (state != CaptureState.STOPPING && state != CaptureState.STOPPED) {

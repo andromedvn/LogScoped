@@ -2,6 +2,13 @@ package andromedvn.logscoped.ui
 
 import android.os.Build
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -39,12 +47,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import andromedvn.logscoped.BuildConfig
+import andromedvn.logscoped.logs.LogcatBuffer
 import andromedvn.logscoped.access.AccessBackend
 import andromedvn.logscoped.utils.SPONSOR_URL
 import andromedvn.logscoped.utils.openExternalWebLink
@@ -60,8 +72,19 @@ fun SettingsScreen(
     bufferSize: Int,
     maxRecordingMiB: Int,
     crashNotifications: Boolean,
+    autoStopOnCrash: Boolean,
+    onAutoStopOnCrashChange: (Boolean) -> Unit,
+    logcatBuffers: Set<String>,
+    onLogcatBuffersChange: (Set<String>) -> Unit,
+    savedSortOrder: SavedSortOrder,
+    onSavedSortOrderChange: (SavedSortOrder) -> Unit,
     includeDeviceInfo: Boolean,
     storageUsedBytes: Long,
+    savedBytes: Long,
+    savedCount: Int,
+    incidentBytes: Long,
+    incidentCount: Int,
+    storageProgress: Float,
     onSeedHexChange: (String) -> Unit,
     onThemeModeChange: (String) -> Unit,
     onBackgroundModeChange: (String) -> Unit,
@@ -210,6 +233,16 @@ fun SettingsScreen(
                 selected = maxRecordingMiB,
                 onSelect = onMaxRecordingMiBChange,
             )
+            SettingsToggleItem(
+                title = "Stop recording on crash",
+                subtitle = "When a recorded app crashes, recording stops after a 2 second grace so stack frames flush.",
+                checked = autoStopOnCrash,
+                onCheckedChange = onAutoStopOnCrashChange,
+            )
+            LogcatBuffersCard(
+                selected = logcatBuffers,
+                onSelectionChange = onLogcatBuffersChange,
+            )
         }
 
         SettingsGroup("Notifications & exports") {
@@ -233,6 +266,13 @@ fun SettingsScreen(
                 subtitle = "$accessLabel · system log buffer $systemBufferInfo",
                 onClick = onAccess,
             )
+            SelectorCard(
+                title = "Saved files order",
+                subtitle = "How the Saved screen groups and sorts files.",
+                options = SavedSortOrder.entries.map { it.label to it },
+                selected = savedSortOrder,
+                onSelect = onSavedSortOrderChange,
+            )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -241,7 +281,32 @@ fun SettingsScreen(
                     .padding(DvnDimens.CardPad),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                DvnDottedReceiptRow("Storage used", formatByteSize(storageUsedBytes))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Storage used",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = LogScopedColors.Text,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        formatByteSize(storageUsedBytes),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                        ),
+                        color = LogScopedColors.Text,
+                        maxLines = 1,
+                    )
+                }
+                DvnHollowTube(progress = storageProgress.coerceIn(0f, 1f))
+                Text(
+                    "Saved ${formatByteSize(savedBytes)} (${formatLineCount(savedCount.toLong())}) · Incidents ${formatByteSize(incidentBytes)} (${formatLineCount(incidentCount.toLong())})",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 0.sp),
+                    color = LogScopedColors.Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(onClick = { confirmDeleteSaved = true }) {
                         Text("Delete saved files", style = MaterialTheme.typography.labelSmall, color = LogScopedColors.Danger)
@@ -338,6 +403,121 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+/**
+ * B5 pattern: nested multi-select settings live in one collapsible summary card.
+ * The header shows the effective selection as a mono accent summary with a bare
+ * rotating chevron; the tick rows use HatSquareToggle. Single on/off settings
+ * stay DvnPillSwitch / SettingsToggleItem.
+ */
+@Composable
+private fun LogcatBuffersCard(
+    selected: Set<String>,
+    onSelectionChange: (Set<String>) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(DvnMotion.MS_MODAL, easing = DvnMotion.SilkyEasing),
+        label = "buffers-chevron",
+    )
+    val summary = if (selected.isEmpty()) {
+        "Main · System · Crash"
+    } else {
+        LogcatBuffer.entries.filter { it.cliName in selected }.joinToString(" · ") { it.label }
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(DvnDimens.RadiusCard))
+            .border(1.dp, LogScopedColors.Border, RoundedCornerShape(DvnDimens.RadiusCard))
+            .padding(DvnDimens.CardPad),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable { expanded = !expanded },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "Logcat buffers",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = LogScopedColors.Text,
+                )
+                Text(
+                    summary,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 0.sp),
+                    color = LogScopedColors.Accent,
+                )
+            }
+            Icon(
+                Icons.Outlined.KeyboardArrowDown,
+                contentDescription = if (expanded) "Collapse" else "Expand",
+                tint = LogScopedColors.Faint,
+                modifier = Modifier
+                    .size(24.dp)
+                    .graphicsLayer { rotationZ = chevronRotation },
+            )
+        }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(tween(DvnMotion.MS_MODAL, easing = DvnMotion.SilkyEasing)) +
+                fadeIn(tween(DvnMotion.MS_MODAL, easing = DvnMotion.SilkyEasing)),
+            exit = shrinkVertically(tween(DvnMotion.MS_MODAL, easing = DvnMotion.SilkyEasing)) +
+                fadeOut(tween(DvnMotion.MS_MODAL, easing = DvnMotion.SilkyEasing)),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(0.5.dp)
+                        .background(LogScopedColors.Accent.copy(alpha = 0.20f)),
+                )
+                Text(
+                    "Turning everything off keeps Main, System, and Crash. Capture restarts when changed.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LogScopedColors.Faint,
+                )
+                LogcatBuffer.entries.forEach { buffer ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                val next = if (buffer.cliName in selected) selected - buffer.cliName else selected + buffer.cliName
+                                onSelectionChange(next)
+                            },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                buffer.label,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = LogScopedColors.Text,
+                            )
+                            Text(
+                                bufferDescription(buffer),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LogScopedColors.Muted,
+                            )
+                        }
+                        HatSquareToggle(checked = buffer.cliName in selected)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun bufferDescription(buffer: LogcatBuffer): String = when (buffer) {
+    LogcatBuffer.MAIN -> "App debug and info output"
+    LogcatBuffer.SYSTEM -> "OS services and framework"
+    LogcatBuffer.CRASH -> "Fatal exceptions and signals"
+    LogcatBuffer.EVENTS -> "Structured binary event log"
+    LogcatBuffer.RADIO -> "Telephony and modem traffic"
 }
 
 @Composable

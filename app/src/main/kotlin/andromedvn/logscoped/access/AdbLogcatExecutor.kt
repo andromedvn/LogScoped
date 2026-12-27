@@ -1,5 +1,6 @@
 package andromedvn.logscoped.access
 
+import andromedvn.logscoped.logs.LogcatBuffer
 import andromedvn.logscoped.logs.LogcatCommand
 import andromedvn.logscoped.logs.LogProcess
 import java.io.InputStream
@@ -11,11 +12,12 @@ interface AppProcessLauncher {
 class AdbLogcatExecutor(
     private val hasReadLogs: () -> Boolean,
     private val launcher: AppProcessLauncher,
+    private val buffers: () -> Set<LogcatBuffer> = { LogcatBuffer.DEFAULT_SET },
 ) : LogcatExecutor {
-    override fun start(): LogProcess = launch(LogcatCommand.start())
+    override fun start(): LogProcess = launch(LogcatCommand.start(buffers()))
 
     override fun startAfter(epochSeconds: Long, nanosecond: Int): LogProcess =
-        launch(LogcatCommand.startAfter(epochSeconds, nanosecond))
+        launch(LogcatCommand.startAfter(epochSeconds, nanosecond, buffers()))
 
     override fun readBufferInfo(): String = runCatching {
         if (!hasReadLogs()) return@runCatching "Unavailable"

@@ -8,30 +8,6 @@ data class FeedBufferStats(
     val lineCount: Int,
     val totalAccepted: Long = lineCount.toLong(),
 )
-
-data class LogFilter(
-    val minimumLevel: LogLevel = LogLevel.VERBOSE,
-    val exactLevels: Set<LogLevel> = emptySet(),
-    val tag: String? = null,
-    val query: String = "",
-    val caseSensitive: Boolean = false,
-    val fromEpochSeconds: Long? = null,
-    val untilEpochSeconds: Long? = null,
-) {
-    fun matches(entry: LogEntry): Boolean {
-        if (entry.level.ordinal < minimumLevel.ordinal) return false
-        if (exactLevels.isNotEmpty() && entry.level !in exactLevels) return false
-        if (tag != null && entry.tag != tag) return false
-        if (query.isNotEmpty() &&
-            !entry.message.contains(query, ignoreCase = !caseSensitive) &&
-            !entry.tag.contains(query, ignoreCase = !caseSensitive)
-        ) return false
-        if (fromEpochSeconds != null && entry.epochSeconds < fromEpochSeconds) return false
-        if (untilEpochSeconds != null && entry.epochSeconds > untilEpochSeconds) return false
-        return true
-    }
-}
-
 data class AttributedLogEntry(
     val entry: LogEntry,
     val packages: Set<String>,
@@ -47,6 +23,7 @@ class LiveLogRepository(
     private val maxObservedApps: Int = 5,
     private val autoBufferAllApps: Boolean = false,
     private val maxTotalBytes: Int = 16 * 1024 * 1024,
+    private val isProtected: (String) -> Boolean = { false },
 ) {
     init {
         require(maxLinesPerApp > 0 && maxBytesPerApp > 0 && maxObservedApps > 0 && maxTotalBytes > 0)
@@ -99,6 +76,25 @@ class LiveLogRepository(
     private val globalFeed = BoundedFeed()
     private val feeds = linkedMapOf<String, BoundedFeed>()
     private val filters = mutableMapOf<String, LogFilter>()
+    private var pinnedPackage: String? = null
+
+    /** Keeps [packageName]'s feed exempt from both eviction loops until unpinned. */
+    @Synchronized
+    fun pin(packageName: String?) {
+        pinnedPackage = packageName
+    }
+
+    /**
+     * Clears the pin only when [packageName] is still the pinned package, so rapid
+     * App A -> App B navigation (A's onDispose firing after B's pin) never clears B.
+     */
+    @Synchronized
+    fun unpin(packageName: String) {
+        if (pinnedPackage == packageName) pinnedPackage = null
+    }
+
+    private fun isEvictable(key: String): Boolean =
+        key != pinnedPackage && !isProtected(key)
 
     @Synchronized
     fun setMaxLinesPerApp(limit: Int) {
@@ -115,7 +111,7 @@ class LiveLogRepository(
         if (packageName == GLOBAL_KEY) return
         if (packageName !in feeds) feeds[packageName] = BoundedFeed()
         touch(packageName)
-        while (feeds.size > maxObservedApps) feeds.remove(feeds.keys.first())
+        evictOldestBeyondAppCap()
     }
 
     @Synchronized
@@ -140,7 +136,7 @@ class LiveLogRepository(
             val target = feeds[packageName] ?: if (autoBufferAllApps) {
                 BoundedFeed().also {
                     feeds[packageName] = it
-                    while (feeds.size > maxObservedApps) feeds.remove(feeds.keys.first())
+                    evictOldestBeyondAppCap()
                 }
             } else {
                 null
@@ -212,11 +208,19 @@ class LiveLogRepository(
         }
     }
 
+    /** Drops the oldest evictable feed when over [maxObservedApps]; never drops pinned or protected feeds. */
+    private fun evictOldestBeyondAppCap() {
+        while (feeds.size > maxObservedApps) {
+            val victim = feeds.keys.firstOrNull { isEvictable(it) } ?: return
+            feeds.remove(victim)
+        }
+    }
+
     private fun enforceGlobalRamCap() {
         var total = globalFeed.bytes + feeds.values.sumOf { it.bytes }
         while (total > maxTotalBytes && feeds.size > 1) {
-            val firstKey = feeds.keys.first()
-            val removed = feeds.remove(firstKey) ?: break
+            val victim = feeds.keys.firstOrNull { isEvictable(it) } ?: return
+            val removed = feeds.remove(victim) ?: break
             total -= removed.bytes
         }
     }

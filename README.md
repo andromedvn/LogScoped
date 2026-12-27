@@ -15,7 +15,7 @@
 
 <br/>
 
-Log Scoped will always be free with no ads and no locked features. If it's been useful to you, your support is what keeps the updates and more projects coming: **[ko-fi.com/andromedvn](https://ko-fi.com/andromedvn)**, or alternatively tell a friend.
+Log Scoped is free with no ads and no locked features. If it's been useful to you, your support is what keeps the updates and more projects coming: **[ko-fi.com/andromedvn](https://ko-fi.com/andromedvn)**, or alternatively tell a friend.
 
 <br/>
 
@@ -79,9 +79,13 @@ Android logd -> LogcatStream -> LiveLogRepository / IncidentDetector / Recording
 - **Live logs.** A combined view of system and app lines from across the phone, with per-app memory limits and a global RAM cap.
 - **Filters.** Level pills (`All`, `W+`, `Err`), jump to latest error, and a searchable tag filter with a case-sensitive toggle.
 - **Feed controls.** Copy up to 180 KiB of the newest lines, pause with a backlog count, clear with a 5-second undo, and tap any line to inspect it (timestamp, PID/TID, UID).
-- **Incidents.** Java crashes, native signals, and ANRs are grouped with bounded excerpts and stored locally in Room.
+- **Incidents.** Java crashes, native signals, and ANRs are grouped with bounded excerpts and stored locally in Room, capped at 10 occurrences per group, 100 groups, and a 16 MiB excerpt budget.
 - **Recordings.** Capture a stream to a file for as long as you like, with a selectable size cap and automatic recovery of interrupted recordings after a restart.
-- **Saved files.** Recordings list timestamps, duration, line count, size, status, and filter, and export as plain `.log` or as a ZIP with optional device info (off by default).
+- **Saved files.** A date-grouped list (`Today`, `Yesterday`, or the day) under file and disk-use totals, with active recordings pinned on top showing live elapsed time, size against the cap, and a progress tube. Tap any card to expand dotted detail rows (window, duration, content, status, filter), rename the file, and export as plain `.log` or a ZIP with optional device info (off by default). Import external `.log`, `.txt`, or `.zip` files with hard size and entry guards.
+- **Saved log viewer.** Open any saved file in the app, with the same rows, filters, search, and copy behavior as the live feed; large files load in bounded chunks; select a range of lines to copy it or save it as a new snapshot; bookmark markers get their own jump control.
+- **Privacy scrubber.** An optional redaction pass for exports and the Copy as Markdown button masks emails, auth headers, key-value secrets, and IP addresses, with a preview of the result before you share anything.
+- **Capture controls.** A Quick Settings tile shows capture state and toggles it; a notification `Mark` action bookmarks the recording; an optional setting stops recording when the recorded app crashes; the logcat buffer whitelist (Main, System, Crash, Events, Radio) is enforced with strict `-b` flags.
+- **Reading tools.** Hide noisy tags, save filter presets (up to 12), highlight-only search with match stepping, soft-wrap and compact toggles, a colored severity rail on long lists, pretty-printed JSON in log details, process-restart (PID change) markers, and a calm repeating-error banner.
 - **Onboarding and tour.** A three-slide onboarding covers log access, and a nine-step tour walks through Apps, an app log screen, and Settings. Both replay from Settings.
 - **Theme.** Dynamic Material You or a custom palette from any hex seed, `#FF8000` by default.
 - **Developer diagnostics.** Five quick taps on the apps header open live capture diagnostics, PID/TID display, verbose local logs, exports, and a crash recovery test.
@@ -266,3 +270,24 @@ Log Scoped does not accept pull requests. If something is broken or missing, ope
 ## License
 
 Log Scoped is licensed under the [GNU Affero General Public License v3.0](LICENSE). Third-party library notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+### Licensing for organisations
+
+The AGPL is not an obstacle for most people: if you modify Log Scoped for
+yourself, or run it for yourself, you are fine. It becomes a problem when an
+organisation wants to build on Log Scoped without releasing its own source, or
+wants to run a modified version as a network service: the AGPL then obliges
+them to publish their corresponding source under the same terms.
+
+If that does not work for you, a **commercial licence** is available. It permits
+use in closed-source products and internal network deployments without a
+disclosure obligation, and includes support from the maintainer.
+
+Commercial licensing is negotiated directly. There is no in-app purchase or
+commercial store listing. Log Scoped is distributed through GitHub Releases,
+with F-Droid inclusion in progress. If you want to talk business about
+licensing or acquisition, open an issue on this repository describing your use
+case, or use the contact method on my [GitHub profile](https://github.com/andromedvn).
+
+The repository's `LICENSE` stays AGPL-3.0. A commercial licence is granted per
+organisation, as a separate agreement; it is not a relicensing of the project.

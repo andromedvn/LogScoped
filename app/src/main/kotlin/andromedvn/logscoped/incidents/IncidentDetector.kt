@@ -21,6 +21,7 @@ data class IncidentOccurrenceRecord(
 class IncidentDetector(
     private val registry: PackageRegistry,
     private val staleTimeoutSeconds: Long = 5L,
+    private val contextCapacity: Int = 100,
     private val onOccurrence: (IncidentOccurrenceRecord) -> Unit = {},
 ) {
     private data class OpenJava(
@@ -59,6 +60,19 @@ class IncidentDetector(
     private val emitted = mutableListOf<IncidentOccurrenceRecord>()
     private val emittedKeys = linkedSetOf<String>()
     private var latestTime = 0L
+    private val contextLines = ArrayDeque<Pair<Long, String>>()
+    private var contextBytes = 0L
+
+    fun observeContext(entry: LogEntry) {
+        val line = entry.raw
+        val lineBytes = line.toByteArray(StandardCharsets.UTF_8).size + 1
+        contextLines.addLast(entry.epochSeconds to line)
+        contextBytes += lineBytes
+        while (contextLines.size > contextCapacity || contextBytes > MAX_CONTEXT_BYTES) {
+            val (_, oldestLine) = contextLines.removeFirst()
+            contextBytes -= oldestLine.toByteArray(StandardCharsets.UTF_8).size + 1
+        }
+    }
 
     fun accept(line: LogEntry) {
         latestTime = maxOf(latestTime, line.epochSeconds)
@@ -137,7 +151,7 @@ class IncidentDetector(
         val current = openJava.remove(pid) ?: return
         val packages = attributedPackages(current.uid, current.processPackage)
         val signature = "java|${packages.sorted().joinToString(",")}|${current.exceptionClass}|${current.applicationFrame}"
-        val excerpt = boundedExcerpt(current.lines)
+        val (excerpt, truncated) = buildExcerptWithContext(current.lines)
         emit(IncidentOccurrenceRecord(
             type = IncidentType.JAVA,
             packages = packages,
@@ -146,8 +160,8 @@ class IncidentDetector(
             startedAt = current.startedAt,
             lastSeen = current.lastSeen,
             pid = current.pid,
-            excerpt = excerpt.first,
-            truncated = excerpt.second,
+            excerpt = excerpt,
+            truncated = truncated,
         ))
     }
 
@@ -155,7 +169,7 @@ class IncidentDetector(
         val current = openNative.remove(pid) ?: return
         val packages = attributedPackages(current.uid, current.processPackage)
         val signature = "native|${packages.sorted().joinToString(",")}|${current.signal}"
-        val excerpt = boundedExcerpt(current.lines)
+        val (excerpt, truncated) = buildExcerptWithContext(current.lines)
         emit(IncidentOccurrenceRecord(
             type = IncidentType.NATIVE,
             packages = packages,
@@ -164,8 +178,8 @@ class IncidentDetector(
             startedAt = current.startedAt,
             lastSeen = current.lastSeen,
             pid = current.pid,
-            excerpt = excerpt.first,
-            truncated = excerpt.second,
+            excerpt = excerpt,
+            truncated = truncated,
         ))
     }
 
@@ -178,7 +192,7 @@ class IncidentDetector(
             .replace(Regex("\\s+"), " ")
             .trim()
         val signature = "anr|${current.processPackage}|$normalizedReason"
-        val excerpt = boundedExcerpt(current.lines)
+        val (excerpt, truncated) = buildExcerptWithContext(current.lines)
         emit(IncidentOccurrenceRecord(
             type = IncidentType.ANR,
             packages = setOf(current.processPackage),
@@ -187,8 +201,8 @@ class IncidentDetector(
             startedAt = current.startedAt,
             lastSeen = current.lastSeen,
             pid = current.pid,
-            excerpt = excerpt.first,
-            truncated = excerpt.second,
+            excerpt = excerpt,
+            truncated = truncated,
         ))
     }
 
@@ -217,6 +231,47 @@ class IncidentDetector(
         return output.toString() to true
     }
 
+    private fun buildExcerptWithContext(crashLines: List<String>): Pair<String, Boolean> {
+        val (crashExcerpt, crashTruncated) = boundedExcerpt(crashLines)
+        if (contextLines.isEmpty()) return crashExcerpt to crashTruncated
+
+        val contextSnapshot = contextLines.toList()
+        val crashBytes = crashExcerpt.toByteArray(StandardCharsets.UTF_8).size
+
+        val separator = "--- CRASH ---\\n"
+        val separatorBytes = separator.toByteArray(StandardCharsets.UTF_8).size
+
+        val approxHeaderBytes = 60
+        val availableForContext = 65_536 - approxHeaderBytes - separatorBytes - crashBytes
+        if (availableForContext <= 0) return crashExcerpt to crashTruncated
+
+        val selectedLines = mutableListOf<String>()
+        var used = 0L
+        for (i in contextSnapshot.indices.reversed()) {
+            val (_, line) = contextSnapshot[i]
+            val lineBytes = line.toByteArray(StandardCharsets.UTF_8).size + 1
+            if (used + lineBytes > availableForContext) break
+            selectedLines.add(0, line)
+            used += lineBytes
+        }
+
+        if (selectedLines.isEmpty()) return crashExcerpt to crashTruncated
+
+        val header = "--- PRECEDING LOGS (${selectedLines.size} lines) ---\n"
+
+        val output = StringBuilder()
+        output.append(header)
+        selectedLines.forEach { output.append(it).append('\n') }
+        output.append(separator)
+        output.append(crashExcerpt)
+
+        val result = output.toString()
+        if (result.toByteArray(StandardCharsets.UTF_8).size > 65_536) {
+            return crashExcerpt to crashTruncated
+        }
+        return result to true
+    }
+
     private fun utf8Prefix(value: String, maxBytes: Int): String {
         val result = StringBuilder()
         var bytes = 0
@@ -239,10 +294,20 @@ class IncidentDetector(
     }
 
     private fun emit(record: IncidentOccurrenceRecord) {
-        val dedupeKey = "${record.signature}|${record.startedAt}|${record.pid}"
+        // Normalize whitespace and cap lengths so a hostile app cannot bloat the
+        // signature index or the title with enormous class names or signals.
+        val signature = record.signature.replace(WHITESPACE, " ").trim().take(256)
+        val title = record.title.replace(WHITESPACE, " ").trim().take(120)
+        val bounded = record.copy(signature = signature, title = title)
+        val dedupeKey = "${bounded.signature}|${bounded.startedAt}|${bounded.pid}"
         if (!emittedKeys.add(dedupeKey)) return
         while (emittedKeys.size > 500) emittedKeys.remove(emittedKeys.first())
-        emitted += record
-        onOccurrence(record)
+        emitted += bounded
+        onOccurrence(bounded)
+    }
+
+    private companion object {
+        val WHITESPACE = Regex("\\s+")
+        const val MAX_CONTEXT_BYTES = 65_536L
     }
 }
